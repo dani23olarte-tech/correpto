@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>correpto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/estilos.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main class="inicio">
+    <h1 class="logo"><img src="/img/logo-correpto.png" alt="correpto" width="623" height="126"></h1>
+
+    <!-- 1. Crear partida -->
+    <form id="pantalla-crear" class="panel" novalidate>
+      <fieldset class="grupo">
+        <legend>Modo de juego</legend>
+        <div class="modos">
+          <label class="modo">
+            <input type="radio" name="modo" value="multijugador" checked>
+            <span class="modo-nombre">Multijugador</span>
+          </label>
+          <label class="modo modo-bloqueado" title="No disponible">
+            <input type="radio" name="modo" value="otro" disabled>
+            <span class="modo-nombre">???</span>
+            <span class="modo-nota">No disponible</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend>Jugadores</legend>
+        <div class="segmentos">
+          <label><input type="radio" name="capacidad" value="2"><span>2</span></label>
+          <label><input type="radio" name="capacidad" value="3"><span>3</span></label>
+          <label><input type="radio" name="capacidad" value="4" checked><span>4</span></label>
+        </div>
+      </fieldset>
+
+      <button type="submit" class="boton-principal">Crear partida</button>
+      <p class="mensaje" role="alert" hidden></p>
+    </form>
+
+    <!-- 2. Registro: nombre y 3 fotos -->
+    <form id="pantalla-registro" class="panel" hidden novalidate aria-labelledby="titulo-registro">
+      <h2 id="titulo-registro" class="titulo" tabindex="-1">Antes de entrar</h2>
+
+      <div class="grupo">
+        <label class="etiqueta" for="nombre">Tu nombre</label>
+        <input id="nombre" name="nombre" class="campo" type="text" maxlength="20" autocomplete="nickname" required>
+      </div>
+
+      <fieldset class="grupo">
+        <legend>Tus 3 fotos <span id="contador-fotos" class="contador">0/3</span></legend>
+        <p class="animo">Sube las primeras que encuentres en tu celular. No lo pienses mucho: cualquier foto sirve.</p>
+        <ul id="ranuras" class="ranuras"></ul>
+        <input id="entrada-fotos" type="file" accept="image/*" multiple class="oculto-visual">
+      </fieldset>
+
+      <button type="submit" class="boton-principal" disabled>Entrar a la sala</button>
+      <p class="mensaje" role="alert" hidden></p>
+    </form>
+
+    <!-- 3. Sala de espera (lobby) -->
+    <section id="pantalla-sala" class="panel" hidden aria-labelledby="titulo-sala">
+      <h2 id="titulo-sala" class="titulo" tabindex="-1">Sala de espera</h2>
+      <p class="codigo">Código <strong id="codigo-sala"></strong></p>
+
+      <div>
+        <label class="etiqueta" for="link-sala">Comparte este link con los demás jugadores</label>
+        <div class="copiar">
+          <input id="link-sala" type="text" readonly>
+          <button type="button" id="boton-copiar" class="boton-secundario">Copiar link</button>
+        </div>
+        <p id="aviso-copiado" class="aviso" role="status"></p>
+      </div>
+
+      <div class="grupo">
+        <p class="etiqueta">Jugadores <span id="cuenta-jugadores" class="contador"></span></p>
+        <ul id="lista-jugadores" class="lista-jugadores" aria-live="polite"></ul>
+      </div>
+
+      <div id="bloque-jugar">
+        <button type="button" id="boton-jugar" class="boton-principal" disabled aria-describedby="estado-jugar">Jugar</button>
+        <p id="estado-jugar" class="aviso"></p>
+      </div>
+    </section>
+
+
+    <!-- 5. No se pudo entrar a la sala -->
+    <section id="pantalla-error" class="panel" hidden>
+      <h2 class="titulo" id="titulo-error">No se pudo entrar a la sala</h2>
+      <p id="texto-error"></p>
+      <a href="/" class="boton-principal">Volver al inicio</a>
+    </section>
+  </main>
+
+  <!-- 4. Máquina de temáticas (pantalla aparte, cenital, fondo blanco) -->
+  <section id="pantalla-maquina" class="pantalla-maquina" hidden aria-labelledby="indicacion-maquina">
+    <p id="indicacion-maquina" class="indicacion" tabindex="-1" aria-live="polite"></p>
+    <button type="button" id="boton-maquina" class="boton-secundario boton-maquina" hidden>Presionar el botón</button>
+    <div id="resultado-tematica" class="resultado-tematica" hidden>
+      <p class="etiqueta">La temática es</p>
+      <p id="texto-tematica" class="texto-tematica"></p>
+    </div>
+  </section>
+
+  <!-- 5. Mesa de trabajo con la bomba -->
+  <section id="pantalla-mesa" class="pantalla-mesa" hidden aria-label="Mesa de trabajo">
+    <h2 id="titulo-mesa" class="oculto-visual" tabindex="-1">Mesa de trabajo</h2>
+    <p id="tiempo-lector" class="oculto-visual" aria-live="polite"></p>
+    <div id="tematica-mesa" class="tematica-mesa" hidden>
+      <span class="etiqueta">Temática</span>
+      <span id="texto-tematica-mesa" class="texto-tematica-mesa"></span>
+    </div>
+    <div class="esquina-bomba">
+      <div id="cronometro" class="cronometro"></div>
+      <button type="button" id="boton-desactivar" class="boton-desactivar" hidden>
+        <span class="luz-roja" aria-hidden="true"></span><span class="texto-desactivar">Desactivar bomba</span>
+      </button>
+    </div>
+    <div id="barra-herramientas" class="barra-herramientas" hidden>
+      <p id="pista-herramienta" class="pista-herramienta" aria-live="polite"></p>
+      <button type="button" id="boton-alejar" class="boton-alejar">Ver toda la estación</button>
+    </div>
+    <p id="indicacion-mesa" class="aviso-bomba indicacion-mesa" aria-live="polite" hidden></p>
+    <p id="aviso-bomba" class="aviso-bomba" role="status" hidden></p>
+    <!-- Presentación y votación de los collages -->
+    <div id="votacion" class="votacion" hidden>
+      <div class="cartel-collage">
+        <p class="etiqueta" id="numero-collage"></p>
+        <h2 id="autor-collage" class="autor-collage" tabindex="-1"></h2>
+      </div>
+      <div id="bloque-votos" class="bloque-votos">
+        <div class="escala" role="group" aria-label="Vota este collage">
+          <button type="button" class="voto voto-frio" data-voto="frio"><span class="mancha" aria-hidden="true"></span><span class="nombre-voto">Frío</span></button>
+          <button type="button" class="voto voto-intermedio" data-voto="intermedio"><span class="mancha" aria-hidden="true"></span><span class="nombre-voto">Intermedio</span></button>
+          <button type="button" class="voto voto-caliente" data-voto="caliente"><span class="mancha" aria-hidden="true"></span><span class="nombre-voto">Caliente</span></button>
+        </div>
+      </div>
+      <p id="estado-votos" class="estado-votos" aria-live="polite"></p>
+    </div>
+
+    <div id="destello" class="destello" hidden></div>
+    <div id="pantalla-perdieron" class="pantalla-perdieron" hidden role="alert">
+      <p class="titulo-perdieron">Nadie desactivó la bomba</p>
+      <div class="barra-vuelta" aria-hidden="true"><span></span></div>
+    </div>
+  </section>
+
+  <!-- 6. Revelación del ganador: la persiana que todos levantan con clics -->
+  <section id="pantalla-persiana" class="pantalla-persiana" hidden aria-labelledby="titulo-persiana">
+    <h2 id="titulo-persiana" class="titulo-persiana" tabindex="-1">El ganador es...</h2>
+    <p id="ayuda-persiana" class="ayuda-persiana" aria-live="polite" hidden>Haz clic muchas veces para subir la persiana</p>
+    <div class="medidor-persiana" aria-hidden="true"><span id="barra-persiana"></span></div>
+    <!-- Lista para lectores de pantalla (y respaldo si el 3D no carga) -->
+    <ol id="tabla-resultados" class="oculto-visual"></ol>
+    <div id="acciones-final" class="acciones-final" hidden>
+      <button type="button" id="boton-revancha" class="boton-principal" hidden>Revancha</button>
+      <p id="espera-revancha" class="espera-revancha" hidden>El anfitrión puede pedir la revancha</p>
+      <a href="/" class="boton-secundario boton-volver">Volver al inicio</a>
+    </div>
+  </section>
+
+  <p id="aviso-conexion" class="aviso-conexion" role="alert" hidden>Se perdió la conexión con el servidor. Revisa que esté encendido y recarga la página.</p>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/inicio.js"></script>
+</body>
+</html>

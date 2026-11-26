@@ -1,0 +1,11 @@
+# Dependencias (se instalan con npm install)
+node_modules/
+# Secretos y configuración local
+.env
+.claude/settings.local.json
+# Copias automáticas de Blender
+*.blend1
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store

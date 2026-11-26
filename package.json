@@ -1,0 +1,17 @@
+{
+  "name": "appp",
+  "version": "0.1.0",
+  "description": "correpto: juego de collage multijugador con elementos 3D hechos en Blender",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1",
+    "three": "^0.170.0"
+  }
+}

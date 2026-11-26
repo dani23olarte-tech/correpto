@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>correpto · visor de modelos</title>
+  <link rel="stylesheet" href="/visor.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="escena"></canvas>
+
+  <nav class="modelos" aria-label="Modelos">
+    <button data-modelo="mesa" class="activo">Mesa</button>
+    <button data-modelo="maquina">Máquina</button>
+    <button data-modelo="persiana">Persiana</button>
+  </nav>
+
+  <p id="estado" class="estado">Cargando…</p>
+
+  <script type="module" src="/visor.js"></script>
+</body>
+</html>

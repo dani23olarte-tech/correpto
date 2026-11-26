@@ -1,0 +1,686 @@
+/* ---------- Tipografía (Inter) y colores ---------- */
+
+:root {
+  --tinta: #1c1c1e;          /* texto y botón principal */
+  --papel: #ffffff;
+  --gris: #5c5c60;           /* texto secundario (contraste 6,4:1 sobre blanco) */
+  --linea: #1c1c1e;
+  --azul: #1f4fd1;           /* azul de la cartulina; texto blanco encima (contraste 6,8:1) */
+  --azul-claro: #e6edfb;
+  --bloqueado: #8e8e93;
+  --foco: #1c1c1e;           /* foco en tinta para no confundirse con lo seleccionado */
+  --radio: 4px;
+  --espacio: 20px;           /* separación entre grupos */
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+  font-synthesis: none;      /* la fuente tiene un solo grosor: no inventar negritas */
+  font-size: 15px;
+  color: var(--tinta);
+  background: var(--papel) url("/img/fondo-inicio.jpg") center / cover no-repeat fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Estructura ---------- */
+.inicio {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 32px 16px;
+}
+
+.logo { margin: 0; line-height: 0; padding: 10px 16px; background: rgba(255, 255, 255, 0.94); border-radius: 8px; }
+.logo img { width: min(240px, 60vw); height: auto; }
+
+.panel {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio);
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 8px;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------- Grupos de opciones ---------- */
+.grupo { border: 0; margin: 0; padding: 0; min-width: 0; }
+.grupo legend, .etiqueta {
+  display: block;
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gris);
+}
+
+input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+
+/* Modo de juego */
+.modos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.modo {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--papel);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.modo-nombre { font-size: 15px; }
+.modo-nota { font-size: 11px; color: var(--bloqueado); }
+.modo:has(input:checked) { background: var(--azul); border-color: var(--azul); color: var(--papel); }
+.modo-bloqueado { border-style: dashed; border-color: var(--bloqueado); color: var(--bloqueado); cursor: not-allowed; }
+
+/* Cantidad de jugadores: control segmentado */
+.segmentos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1.5px solid var(--linea);
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+.segmentos label { cursor: pointer; }
+.segmentos label + label span { border-left: 1.5px solid var(--linea); }
+.segmentos span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 16px;
+  background: var(--papel);
+  transition: background 0.15s;
+}
+.segmentos label:hover span { background: #f2f2f2; }
+.segmentos input:checked + span { background: var(--azul); color: var(--papel); }
+
+/* ---------- Botones ---------- */
+.boton-principal, .boton-secundario {
+  font: inherit;
+  border-radius: var(--radio);
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+}
+.boton-principal {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 12px 16px;
+  border: 0;
+  background: var(--tinta);
+  color: var(--papel);
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  transition: transform 0.1s, background 0.15s;
+}
+.boton-principal:hover { background: #000; }
+.boton-principal:active { transform: translateY(1px); }
+.boton-principal:disabled { background: var(--bloqueado); cursor: wait; }
+
+.boton-secundario {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--linea);
+  background: var(--papel);
+  color: var(--tinta);
+  font-size: 14px;
+}
+.boton-secundario:hover { background: var(--azul-claro); }
+
+/* Foco visible para quien usa teclado */
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
+.modo:has(input:focus-visible), .segmentos label:has(input:focus-visible) span { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* ---------- Sala ---------- */
+.titulo { margin: 0; font-size: 20px; font-weight: 400; }
+.codigo { margin: -12px 0 0; color: var(--gris); font-size: 14px; }
+.codigo strong { font-weight: 400; color: var(--tinta); letter-spacing: 0.12em; }
+
+.copiar { display: flex; gap: 8px; }
+.copiar input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1.5px solid var(--linea);
+  border-radius: var(--radio);
+  font: inherit;
+  font-size: 13px;
+  color: var(--tinta);
+  background: #f7f7f7;
+}
+
+.aviso { min-height: 1.2em; margin: -12px 0 0; font-size: 13px; color: var(--gris); }
+
+.mensaje { margin: -8px 0 0; color: #b00020; font-size: 13px; }
+
+#estado-jugar { margin: 8px 0 0; }
+
+#pantalla-error p { margin: 0; line-height: 1.5; }
+
+/* ---------- Registro ---------- */
+.campo {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--linea);
+  border-radius: var(--radio);
+  font: inherit;
+  font-size: 16px;            /* 16px evita el zoom automático en iPhone */
+  color: var(--tinta);
+  background: var(--papel);
+}
+.contador { margin-left: 6px; color: var(--tinta); letter-spacing: 0; }
+.animo { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: var(--gris); }
+
+.oculto-visual { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.ranuras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ranura { position: relative; aspect-ratio: 1; }
+.ranura > button.agregar {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1.5px dashed var(--bloqueado);
+  border-radius: var(--radio);
+  background: var(--papel);
+  color: var(--gris);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ranura > button.agregar span { font-size: 24px; line-height: 1; color: var(--tinta); }
+.ranura > button.agregar:hover { border-color: var(--azul); background: var(--azul-claro); }
+.ranura img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;      /* la foto se ve completa, con su proporción */
+  background: #f2f2f2;
+  border-radius: var(--radio);
+  border: 1.5px solid var(--linea);
+  display: block;
+}
+.ranura .quitar {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--linea);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ranura .quitar:hover { background: var(--azul-claro); }
+
+/* ---------- Lobby ---------- */
+.lista-jugadores { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lista-jugadores li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--linea);
+  border-radius: var(--radio);
+  font-size: 14px;
+}
+.lista-jugadores li.vacio { border-style: dashed; border-color: var(--bloqueado); color: var(--bloqueado); }
+.lista-jugadores .punto { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--bloqueado); }
+.lista-jugadores .listo .punto { background: var(--azul); border-color: var(--azul); }
+.lista-jugadores .nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-jugadores .estado { flex: none; font-size: 12px; color: var(--gris); }
+.lista-jugadores .listo .estado { color: var(--azul); }
+
+/* ---------- Máquina de temáticas ---------- */
+.pantalla-maquina {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: var(--papel);   /* fondo blanco, como en el diseño */
+}
+.lienzo-maquina { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.indicacion {
+  position: absolute;
+  top: 24px;
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  outline: none;
+}
+.boton-maquina {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+}
+.resultado-tematica {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 20px;                         /* arriba: la tarjeta sale por abajo y debe leerse completa */
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  animation: aparecer 0.5s ease-out;
+}
+.resultado-tematica .etiqueta { margin-bottom: 4px; }
+.texto-tematica { margin: 0; font-size: 18px; line-height: 1.35; }
+
+/* ---------- Mesa de trabajo y bomba ---------- */
+.pantalla-mesa { position: fixed; inset: 0; z-index: 10; background: #26282c; overflow: hidden; }
+.lienzo-mesa { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Esquina superior derecha: cronómetro (la pantalla de la bomba) y botón para desactivarla */
+.esquina-bomba {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: max(120px, 12vw);         /* ~190 px en una pantalla de 1600 px */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.4s, transform 0.4s;
+  pointer-events: none;
+}
+.en-estacion .esquina-bomba { opacity: 1; transform: none; pointer-events: auto; }
+.exploto .esquina-bomba { opacity: 0; }
+.cronometro { width: 100%; }
+.cronometro canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 3px solid #3d3f44;       /* marco gris como la caja del temporizador */
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.boton-desactivar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid #3d3f44;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.92);
+  color: var(--papel);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.boton-desactivar:hover { border-color: #ff3a22; }
+.luz-roja {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff3a22;
+  box-shadow: 0 0 8px #ff3a22;
+  animation: parpadeo 1s steps(2, start) infinite;
+}
+@keyframes parpadeo { to { visibility: hidden; } }
+.boton-desactivar.confirmar { background: #c8102e; border-color: #c8102e; }
+.boton-desactivar.confirmar .luz-roja { background: var(--papel); box-shadow: none; animation: none; }
+.boton-desactivar:disabled { opacity: 0.6; cursor: wait; }
+
+.aviso-bomba {
+  position: absolute;
+  left: 50%;
+  top: 50%;                        /* los mensajes van en el centro de la pantalla */
+  transform: translate(-50%, -50%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  max-width: min(520px, calc(100% - 32px));
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--papel);
+  border: 1.5px solid var(--linea);
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Indicaciones durante la creación: en el centro, sin bloquear los toques sobre la mesa */
+.indicacion-mesa { pointer-events: none; max-width: min(320px, calc(100% - 32px)); font-size: 14px; }
+.indicacion-mesa strong { font-weight: 400; color: var(--azul); }
+
+/* Trazo del bisturí (encima de la mesa, sin bloquear los toques) */
+.trazo-bisturi { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Ayuda: centrada abajo (las herramientas se toman tocando los objetos 3D, no con botones) */
+.barra-herramientas {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+}
+.boton-alejar {
+  display: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1.5px solid #3d3f44;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.92);
+  color: var(--papel);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.acercado .boton-alejar { display: block; }
+.pista-herramienta {
+  margin: 0;
+  max-width: 420px;
+  padding: 8px 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--tinta);
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 6px;
+}
+
+/* ---------- Presentación y votación ---------- */
+.votacion { position: absolute; inset: 0; pointer-events: none; }
+.cartel-collage {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 22px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+.cartel-collage .etiqueta { margin: 0 0 2px; }
+.autor-collage { margin: 0; font-size: 22px; font-weight: 400; outline: none; }
+
+.bloque-votos {
+  position: absolute;
+  left: 50%;
+  bottom: 54px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+.escala { display: flex; gap: 14px; }
+/* Botones de voto: manchas de color difuminadas, como la referencia de la escala caliente-frío */
+.voto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--papel);
+  cursor: pointer;
+}
+.mancha {
+  display: block;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  filter: blur(0.5px);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.voto-frio .mancha { background: radial-gradient(circle, #0a3d91 0%, #1f6fd1 45%, rgba(110, 180, 255, 0.85) 70%, rgba(150, 210, 255, 0) 100%); }
+.voto-intermedio .mancha { background: radial-gradient(circle, #f2a300 0%, #ffd21f 45%, rgba(255, 230, 120, 0.85) 70%, rgba(255, 240, 160, 0) 100%); }
+.voto-caliente .mancha { background: radial-gradient(circle, #b0002f 0%, #ff2d55 45%, rgba(255, 120, 160, 0.85) 70%, rgba(255, 160, 190, 0) 100%); }
+.voto:hover .mancha { transform: scale(1.08); }
+.voto[aria-pressed="true"] .mancha { transform: scale(1.18); box-shadow: 0 0 0 3px #fff; }
+.voto:disabled { cursor: default; }
+.voto:disabled:not([aria-pressed="true"]) { opacity: 0.35; }
+.nombre-voto {
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.85);
+}
+.estado-votos {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 13px;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+}
+
+/* ---------- Revelación del ganador (persiana) ---------- */
+.pantalla-persiana { position: fixed; inset: 0; z-index: 20; background: #e9e9e6; overflow: hidden; }
+.lienzo-persiana { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; cursor: pointer; }
+.titulo-persiana {
+  position: absolute; left: 50%; top: 18px; transform: translateX(-50%);
+  margin: 0; padding: 8px 18px;
+  background: var(--papel); border: 1.5px solid var(--linea); border-radius: 8px;
+  font-size: clamp(20px, 3.4vw, 30px); font-weight: 400; white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+}
+.ayuda-persiana {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  margin: 0; padding: 10px 16px; max-width: calc(100% - 32px); text-align: center;
+  background: var(--tinta); color: var(--papel); border-radius: 8px; font-size: 15px;
+  pointer-events: none;
+  animation: latido 1.2s ease-in-out infinite;
+}
+@keyframes latido { 50% { transform: translate(-50%, -50%) scale(1.05); } }
+.medidor-persiana {
+  position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
+  width: min(320px, 70vw); height: 6px; background: rgba(0, 0, 0, 0.12); border-radius: 3px; overflow: hidden;
+  pointer-events: none; transition: opacity 0.4s;
+}
+.medidor-persiana span { display: block; height: 100%; width: 0; background: var(--azul); transition: width 0.15s; }
+.abierta .medidor-persiana { opacity: 0; }
+.acciones-final {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  max-width: calc(100% - 32px);
+}
+.acciones-final .boton-principal { width: auto; margin: 0; min-width: 160px; background: var(--azul); }
+.acciones-final .boton-principal:hover { background: #173da6; }
+.acciones-final .boton-volver { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; }
+.espera-revancha { margin: 0; padding: 8px 12px; background: var(--papel); border-radius: 6px; font-size: 13px; color: var(--gris); }
+
+.destello {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle, #fff 0%, #ffd27a 35%, #ff5a1f 70%, rgba(255, 60, 20, 0) 100%);
+  animation: destello 1.4s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes destello { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+
+.pantalla-perdieron {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+  background: rgba(14, 14, 16, 0.9);
+  color: var(--papel);
+  text-align: center;
+  animation: aparecer 0.6s ease-out;
+}
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+.titulo-perdieron { margin: 0; padding: 0 16px; font-size: clamp(34px, 8vw, 72px); letter-spacing: 0.02em; }
+/* Barra que se vacía mientras se vuelve al inicio */
+.barra-vuelta { width: min(240px, 60vw); height: 3px; background: #3d3f44; border-radius: 2px; overflow: hidden; }
+.barra-vuelta span { display: block; height: 100%; background: #ff3a22; animation: vaciar 6s linear forwards; }
+@keyframes vaciar { from { width: 100%; } to { width: 0; } }
+
+/* Celular en vertical: el cronómetro y el botón van centrados, justo encima de la estación,
+   y el aviso justo debajo */
+@media (orientation: portrait) and (max-width: 820px) {
+  .esquina-bomba {
+    top: max(14px, calc(var(--vista-y) - 86px));   /* encima de la estación; en la vista de trabajo, arriba */
+    right: auto;
+    left: 50%;
+    bottom: auto;
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    transform: translate(-50%, -6px);
+  }
+  .en-estacion .esquina-bomba { transform: translate(-50%, 0); }
+  .cronometro { width: 128px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* Aviso cuando el servidor no responde (encima de todas las pantallas) */
+.aviso-conexion {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 50;
+  max-width: min(420px, calc(100% - 32px)); margin: 0; padding: 14px 18px;
+  background: #b3261e; color: #fff; border-radius: 8px; text-align: center; font-size: 15px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- Jerarquía tipográfica ---------- */
+.titulo, .titulo-persiana, .autor-collage, .titulo-perdieron, .texto-tematica { font-weight: 600; letter-spacing: -0.015em; }
+.boton-principal, .boton-secundario, .voto .nombre-voto { font-weight: 500; }
+.etiqueta { font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; font-size: 12px; }
+
+/* =====================================================================
+   Capa de interfaz sobre el 3D: vidrio oscuro, moderno y discreto.
+   Nada se queda tapando la mesa: las ayudas aparecen y se desvanecen.
+   ===================================================================== */
+:root {
+  --vidrio: rgba(20, 20, 22, 0.62);
+  --vidrio-fuerte: rgba(20, 20, 22, 0.8);
+  --vidrio-borde: rgba(255, 255, 255, 0.1);
+  --vidrio-texto: #f5f5f7;
+  --vidrio-suave: rgba(245, 245, 247, 0.62);
+  --sombra-flotante: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+.vidrio, .pista-herramienta, .boton-alejar, .boton-desactivar, .aviso-bomba, .tematica-mesa,
+.cartel-collage, .estado-votos, .nombre-voto, .titulo-persiana, .ayuda-persiana, .espera-revancha {
+  background: var(--vidrio);
+  color: var(--vidrio-texto);
+  border: 1px solid var(--vidrio-borde);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: var(--sombra-flotante);
+}
+
+/* Temática: etiqueta pequeña arriba a la izquierda */
+.tematica-mesa {
+  position: absolute; top: 16px; left: 50%;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  width: max-content; max-width: min(340px, 40vw); text-align: center;
+  translate: -50% 0;                 /* arriba al centro: sobre la tabla de corte, libre de fotos */
+  padding: 10px 14px; border-radius: 12px;
+  opacity: 0; transform: translateY(-6px); transition: opacity 0.4s, transform 0.4s;
+  pointer-events: none;
+}
+.en-estacion .tematica-mesa { opacity: 1; transform: none; }
+.tematica-mesa .etiqueta { font-size: 10px; color: var(--vidrio-suave); }
+.texto-tematica-mesa { font-size: 14px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+
+/* Ayuda: píldora abajo que entra, se queda unos segundos y se va */
+.barra-herramientas { bottom: 16px; gap: 8px; }
+.pista-herramienta {
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 9px 16px; border-radius: 999px;
+  font-size: 13px; line-height: 1.35;
+  opacity: 0; transform: translateY(8px);
+  transition: opacity 0.35s, transform 0.35s;
+  pointer-events: none;
+}
+.pista-herramienta.visible { opacity: 1; transform: none; }
+.boton-alejar { border-radius: 999px; font-weight: 500; min-height: 36px; padding: 0 16px; }
+.boton-alejar:hover { background: var(--vidrio-fuerte); }
+
+/* Botón de la bomba */
+.boton-desactivar { font-weight: 500; }
+.boton-desactivar:hover { background: var(--vidrio-fuerte); border-color: #ff3a22; }
+.boton-desactivar.confirmar { background: #c8102e; border-color: #c8102e; }
+
+/* Avisos importantes (bomba desactivada, elegir formato): en el centro, en vidrio */
+.aviso-bomba { border-radius: 14px; padding: 14px 20px; font-size: 15px; }
+.indicacion-mesa strong { color: #8fb0ff; font-weight: 600; }
+
+/* Votación */
+.cartel-collage { border-radius: 14px; }
+.cartel-collage .etiqueta { color: var(--vidrio-suave); }
+.autor-collage { font-weight: 600; }
+.estado-votos { padding: 7px 16px; }
+.nombre-voto { border: 0; box-shadow: none; padding: 3px 10px; }
+
+/* Persiana */
+.titulo-persiana { border-radius: 14px; padding: 10px 22px; font-weight: 600; letter-spacing: -0.015em; }
+.ayuda-persiana { border-radius: 999px; padding: 10px 20px; }
+.espera-revancha { border-radius: 999px; color: var(--vidrio-texto); }
+.acciones-final .boton-secundario { background: rgba(255, 255, 255, 0.92); border: 0; box-shadow: var(--sombra-flotante); }
+.acciones-final .boton-principal { box-shadow: var(--sombra-flotante); border-radius: 999px; }
+.acciones-final .boton-volver { border-radius: 999px; }
+
+/* Celular: la temática arriba en una línea; el cronómetro baja un poco para no chocar */
+@media (orientation: portrait) and (max-width: 820px) {
+  .tematica-mesa {
+    left: 12px; right: 12px; top: 10px; max-width: none; width: auto; translate: none; text-align: left;
+    flex-direction: row; align-items: baseline; gap: 8px; padding: 7px 12px;
+  }
+  .texto-tematica-mesa { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .esquina-bomba { top: max(56px, calc(var(--vista-y) - 86px)); }
+  .pista-herramienta { border-radius: 14px; }
+}
+
+/* Indicaciones de la mesa (elegir formato): abajo al centro, para no tapar fotos ni hojas */
+.indicacion-mesa { top: auto; bottom: 22px; transform: translateX(-50%); border-radius: 999px; padding: 10px 20px; max-width: min(460px, calc(100% - 32px)); }
+
+/* Sin destello claro mientras carga la persiana; botón de la máquina con el mismo estilo de píldora */
+.pantalla-persiana { background: #1c1c1e; }
+.boton-maquina { border-radius: 999px; border: 0; background: var(--tinta); color: var(--papel); font-weight: 500; padding: 0 22px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); }
+.boton-maquina:hover { background: #000; }
