@@ -409,6 +409,10 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
     // En todas las estaciones menos la propia se retiran las fotos, cartulinas y hojas sueltas
     // (también en las estaciones sin jugador): en la presentación solo se ven los collages
     for (let n = 1; n <= 4; n++) {
+      // las herramientas (bisturí y pegastic) no se muestran al calificar, en ninguna estación
+      modelo.getObjectByName(`Tapete_${n}`)?.children.forEach((o) => {
+        if (/^(Bisturi_|Pegastic_)/.test(o.name)) o.visible = false;
+      });
       if (n === miEstacion) continue;
       modelo.getObjectByName(`Tapete_${n}`)?.children.forEach((o) => {
         if (/^(Foto_|Cartulina_|Formato_)/.test(o.name)) o.visible = false;

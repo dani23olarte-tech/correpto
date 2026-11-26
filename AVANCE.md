@@ -145,12 +145,17 @@ Cambio 10 — Prueba completa hecha por Claude (sala → máquina → mesa → c
 - Arreglado después: si un jugador nunca elige formato, el servidor le da "vertical" al empezar la presentación y su hoja (en blanco) sale en la votación y en la pared; en su propia pantalla se pone esa hoja en el tapete. En computador, las herramientas bajan (66 % del marco) y las fotos de la izquierda suben un poco: el pegastic ya no tapa la última foto.
 - La intro de la mesa ya no vuelve a mostrar el cronómetro si la votación empezó antes de que terminara (caso de prueba muy rápido).
 
+Cambio 11 — Pedido del autor: unirse con código, botones de regreso y sin herramientas al calificar:
+- Inicio: debajo de "Crear partida", "o únete con un código" (campo de 5 caracteres + Unirse; acepta minúsculas y Enter). Probado: entra a la sala; un código inexistente muestra el aviso.
+- Regreso: "← Volver" en el registro, "← Salir de la sala" en la sala de espera (probado) y "← Salir" arriba a la izquierda en la máquina y la mesa, con dos toques (aparece; la salida no se probó en partida).
+- Al calificar se ocultan el bisturí y el pegastic en todas las estaciones (`mostrarCollages` y `soloPegadas`). Probado en Chrome: con el pegastic dejado encima de la hoja, en la votación no se ve en ninguna estación.
+
 ## Falta
 
 1. Construir el juego paso a paso (un cambio por mensaje). El juego ya está completo de principio a fin; siguiente: revisar detalles con el autor (por ejemplo, collages pequeños en celular).
 2. Arreglar el contraste de las tarjetas cian (texto blanco, 2,38).
 3. Opcional: suavizar la sombra de la pantalla de la máquina.
-4. Momento 4: publicar (GitHub + Render).
+4. Momento 4: publicado. GitHub: https://github.com/dani23olarte-tech/correpto · Render (plan gratis): https://correpto.onrender.com (para publicar cambios: git push y luego Manual Deploy en Render).
 
 ## Para retomar
 

@@ -49,10 +49,22 @@
 
       <button type="submit" class="boton-principal">Crear partida</button>
       <p class="mensaje" role="alert" hidden></p>
+
+      <!-- Unirse a una partida con su código -->
+      <div class="unirse" role="group" aria-labelledby="titulo-unirse">
+        <p id="titulo-unirse" class="separador"><span>o únete con un código</span></p>
+        <div class="copiar">
+          <input id="codigo-unirse" class="campo campo-codigo" type="text" inputmode="text" autocomplete="off"
+                 autocapitalize="characters" spellcheck="false" maxlength="5" placeholder="ABC12" aria-label="Código de la sala">
+          <button type="button" id="boton-unirse" class="boton-secundario">Unirse</button>
+        </div>
+        <p id="mensaje-unirse" class="mensaje" role="alert" hidden></p>
+      </div>
     </form>
 
     <!-- 2. Registro: nombre y 3 fotos -->
     <form id="pantalla-registro" class="panel" hidden novalidate aria-labelledby="titulo-registro">
+      <a href="/" class="volver">← Volver</a>
       <h2 id="titulo-registro" class="titulo" tabindex="-1">Antes de entrar</h2>
 
       <div class="grupo">
@@ -73,6 +85,7 @@
 
     <!-- 3. Sala de espera (lobby) -->
     <section id="pantalla-sala" class="panel" hidden aria-labelledby="titulo-sala">
+      <a href="/" class="volver">← Salir de la sala</a>
       <h2 id="titulo-sala" class="titulo" tabindex="-1">Sala de espera</h2>
       <p class="codigo">Código <strong id="codigo-sala"></strong></p>
 
@@ -173,6 +186,9 @@
   </section>
 
   <p id="aviso-conexion" class="aviso-conexion" role="alert" hidden>Se perdió la conexión con el servidor. Revisa que esté encendido y recarga la página.</p>
+
+  <!-- Salir de la partida (máquina y mesa): dos toques para no salir por accidente -->
+  <button type="button" id="boton-salir" class="boton-salir" hidden>← Salir</button>
 
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/inicio.js"></script>

@@ -20,11 +20,12 @@ function mostrar(nombre) {
   if (actual === nombre) return;
   actual = nombre;
   Object.entries(pantallas).forEach(([clave, el]) => { el.hidden = clave !== nombre; });
+  $("boton-salir").hidden = !["maquina", "mesa"].includes(nombre);
   pantallas[nombre].querySelector("[tabindex='-1']")?.focus();
 }
 
 const ERRORES = {
-  "no-existe": "Esta sala no existe o ya terminó. Pide un link nuevo a quien creó la partida.",
+  "no-existe": "Esta sala no existe o ya terminó. Revisa el código o pide uno nuevo a quien creó la partida.",
   "llena": "La sala ya está completa.",
   "en-curso": "Esta partida ya empezó.",
 };
@@ -622,6 +623,39 @@ function ocupado(boton, texto) { boton.disabled = true; boton.textContent = text
 function libre(boton, texto) { boton.disabled = false; boton.textContent = texto; validarRegistro(); }
 function avisar(el, texto) { el.textContent = texto; el.hidden = false; }
 function escapar(t) { return t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+// ---------- Unirse con el código de la sala ----------
+function unirseConCodigo() {
+  const campo = $("codigo-unirse");
+  const codigo = campo.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const mensaje = $("mensaje-unirse");
+  mensaje.hidden = true;
+  if (codigo.length !== 5) { avisar(mensaje, "El código tiene 5 letras o números (está en la sala de espera de quien creó la partida)."); campo.focus(); return; }
+  const boton = $("boton-unirse");
+  boton.disabled = true;
+  socket.timeout(5000).emit("sala:unirse", { codigo }, (err, r) => {
+    boton.disabled = false;
+    if (err || !r?.ok) return avisar(mensaje, ERRORES[r?.error] || "No se pudo entrar. Revisa el código e inténtalo de nuevo.");
+    entrarASala(r);
+  });
+}
+$("boton-unirse").addEventListener("click", unirseConCodigo);
+$("codigo-unirse").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); unirseConCodigo(); } });
+$("codigo-unirse").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase(); });
+
+// ---------- Salir de la partida (dos toques) ----------
+let esperaSalir = null;
+$("boton-salir").addEventListener("click", () => {
+  const b = $("boton-salir");
+  if (!b.classList.contains("confirmar")) {
+    b.classList.add("confirmar");
+    b.textContent = "¿Salir? Toca otra vez";
+    esperaSalir = setTimeout(() => { b.classList.remove("confirmar"); b.textContent = "← Salir"; }, 3000);
+    return;
+  }
+  clearTimeout(esperaSalir);
+  location.href = "/";
+});
 
 // ---------- Arranque: inicio o link de sala ----------
 pintarRanuras();

@@ -859,6 +859,8 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     // Para la presentación: solo se ve lo pegado (lo suelto no forma parte del collage)
     soloPegadas() {
       for (const p of piezas) if (!p.pegada) p.malla.visible = false;
+      // y sin herramientas: al calificar solo se ve el collage
+      for (const h of [bisturi, pegastic, bisturiCerca, pegasticCerca]) if (h) h.visible = false;
     },
   };
 }

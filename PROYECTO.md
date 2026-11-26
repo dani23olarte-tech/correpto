@@ -90,7 +90,9 @@ El usuario puede:
 
 La persona que **crea la partida es el anfitrión**. Si el anfitrión **se va de la sala**, el rol de anfitrión **pasa al jugador que lleva más tiempo** en ella.
 
-Al crear la partida se genera un **link de la sala**. Los demás jugadores **se unen a la partida abriendo ese link**.
+Al crear la partida se genera un **link de la sala** y un **código de 5 letras o números**. Los demás jugadores se unen **abriendo el link** o **escribiendo el código** en la pantalla de inicio ("o únete con un código").
+
+Hay botones para **regresar**: "← Volver" en el registro, "← Salir de la sala" en la sala de espera y "← Salir" (con dos toques) durante la partida.
 
 Modos de juego:
 
@@ -282,7 +284,7 @@ Cuando se detiene el tiempo, empieza la presentación:
 ## 5. ¿Qué puede hacer el usuario?
 
 - Crear una partida y seleccionar la cantidad de jugadores.
-- Unirse a una partida abriendo el link de la sala.
+- Unirse a una partida abriendo el link de la sala o escribiendo su código.
 - Ingresar su nombre de usuario.
 - Cargar tres fotografías.
 - Esperar a que los demás participantes completen su carga.
