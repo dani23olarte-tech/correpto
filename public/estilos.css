@@ -717,3 +717,82 @@ input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
   .boton-salir { top: 10px; left: 12px; min-height: 32px; padding: 0 12px; }
   .tematica-mesa { left: 92px; }
 }
+
+/* Máquina: una sola instrucción, en negrita y mayúsculas */
+.indicacion-maquina { top: 28px; font-size: clamp(18px, 2.4vw, 26px); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+/* Botón alternativo de la máquina: invisible salvo cuando se llega con el teclado */
+.solo-teclado:not(:focus-visible) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Calificación con manos de papel (1, 2 y 3 dedos) ---------- */
+.escala { gap: 10px; align-items: flex-end; }
+.voto-mano img {
+  display: block; height: 96px; width: auto;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+  transform-origin: 50% 90%;
+  transition: transform 0.18s cubic-bezier(.3,1.6,.5,1), filter 0.18s;
+}
+.voto-mano:nth-child(1) img { transform: rotate(-6deg); }
+.voto-mano:nth-child(3) img { transform: rotate(6deg); }
+.voto-mano:hover img, .voto-mano:focus-visible img { transform: translateY(-8px) rotate(0) scale(1.08); }
+.voto-mano[aria-pressed="true"] img { transform: translateY(-14px) scale(1.18); filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45)); }
+.voto-mano .nombre-voto { min-width: 28px; text-align: center; font-weight: 700; }
+@media (max-width: 480px) { .voto-mano img { height: 78px; } }
+
+/* Elegir formato: la instrucción va al centro, sobre la mesa oscurecida (solo se ven las hojas) */
+.eligiendo-formato .indicacion-mesa {
+  top: 54%; bottom: auto; transform: translate(-50%, -50%);
+  padding: 14px 24px; font-size: 17px; font-weight: 500;
+  background: rgba(20, 20, 22, 0.55);
+}
+.eligiendo-formato .tematica-mesa, .eligiendo-formato .esquina-bomba { opacity: 0.35; }
+
+/* ---------- Voltear y rasgar (debajo de la pieza que está de cerca) ---------- */
+.acciones-pieza {
+  position: absolute; transform: translateX(-50%); z-index: 6;
+  display: flex; gap: 8px;
+}
+.acciones-pieza button {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 38px; padding: 0 16px; border-radius: 999px;
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  background: var(--vidrio); color: var(--vidrio-texto); border: 1px solid var(--vidrio-borde);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: var(--sombra-flotante);
+}
+.acciones-pieza button span { font-size: 16px; line-height: 1; }
+.acciones-pieza button:hover { background: var(--vidrio-fuerte); }
+.acciones-pieza button[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); }
+
+/* ---------- Revelación: ver cada puesto ---------- */
+.ver-puestos { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ver-puestos button {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; padding: 0 14px; border-radius: 999px;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  background: var(--vidrio); color: var(--vidrio-texto); border: 1px solid var(--vidrio-borde);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: var(--sombra-flotante);
+}
+.ver-puestos button span { font-weight: 500; opacity: 0.8; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ver-puestos button:hover { background: var(--vidrio-fuerte); }
+.ver-puestos button[aria-pressed="true"] { background: #fff; color: var(--tinta); }
+.titulo-persiana.revelado { animation: revelar 0.7s cubic-bezier(.2,1.4,.4,1); }
+@keyframes revelar { from { transform: translateX(-50%) scale(0.7); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+/* El título de la persiana recibe el foco para lectores de pantalla: sin el anillo de foco visible */
+.titulo-persiana:focus { outline: none; }
+
+/* ---------- Botón de sonido (abajo a la izquierda, en todas las pantallas) ---------- */
+.boton-sonido {
+  position: fixed; left: 16px; bottom: 16px; z-index: 40;
+  width: 42px; height: 42px; display: grid; place-items: center;
+  border-radius: 50%; cursor: pointer;
+  background: var(--vidrio); color: var(--vidrio-texto); border: 1px solid var(--vidrio-borde);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: var(--sombra-flotante);
+}
+.boton-sonido:hover { background: var(--vidrio-fuerte); }
+.boton-sonido .tachado { display: none; }
+.boton-sonido[aria-pressed="true"] .tachado { display: inline; }
+.boton-sonido[aria-pressed="true"] .ondas { display: none; }
+@media (orientation: portrait) and (max-width: 820px) { .boton-sonido { left: 12px; bottom: 12px; width: 38px; height: 38px; } }

@@ -10,10 +10,10 @@ const MIN_JUGADORES = 2;
 const FOTOS_POR_JUGADOR = 3;
 const MAX_BYTES_FOTO = 1.5 * 1024 * 1024;   // el navegador las reduce antes de enviarlas
 const MAX_NOMBRE = 20;
-const MAX_CARTULINAS = 2;
 const COLORES_CARTULINA = ["amarillo", "azul", "rojo"];
+const MAX_TRAZOS = 400;              // trazos de marcador por jugador
 const MAX_PIEZAS = 200;
-const PUNTOS_VOTO = { frio: 1, intermedio: 3, caliente: 5 };   // escala térmica
+const PUNTOS_VOTO = { uno: 1, dos: 2, tres: 3 };   // manos de papel: 1, 2 o 3 dedos = 1, 2 o 3 puntos
 const PAUSA_ANTES_PRESENTAR = 4000;   // tiempo para leer el aviso de "bomba desactivada"
 const PAUSA_ENTRE_COLLAGES = 1500;    // cuando todos votaron, antes de pasar al siguiente
 const CLICS_POR_JUGADOR = 7;          // clics que aporta cada jugador para levantar la persiana
@@ -72,7 +72,7 @@ function nuevoCodigo(largo = 5) {
 
 function nuevoJugador() {
   // fotos: ids dentro de sala.fotos; collage: piezas pegadas (privadas hasta que se detiene el tiempo)
-  return { nombre: null, fotos: [], estacion: null, puntosExtra: 0, formato: null, cartulinas: new Set(), collage: [] };
+  return { nombre: null, fotos: [], estacion: null, puntosExtra: 0, formato: null, cartulinas: new Set(), collage: [], trazos: [] };
 }
 
 function estadoSala(sala) {
@@ -100,7 +100,7 @@ function estadoSala(sala) {
     puedeJugar: jugadores.length >= MIN_JUGADORES && listos === jugadores.length,
     // Collages: privados durante la creación; se muestran a todos desde la presentación
     collages: ["presentacion", "resultados"].includes(sala.fase)
-      ? [...sala.jugadores].map(([id, j]) => ({ id, estacion: j.estacion, formato: j.formato, piezas: j.collage }))
+      ? [...sala.jugadores].map(([id, j]) => ({ id, estacion: j.estacion, formato: j.formato, piezas: j.collage, trazos: j.trazos }))
       : null,
     presentacion: sala.presentacion ? {
       indice: sala.presentacion.indice,
@@ -155,12 +155,12 @@ function terminarVotacion(sala) {
       nombre: j.nombre,
       votos: recibidos.reduce((t, v) => t + PUNTOS_VOTO[v], 0),
       extra: j.puntosExtra,
-      calientes: recibidos.filter((v) => v === "caliente").length,
+      tres: recibidos.filter((v) => v === "tres").length,     // para desempatar
       desactivo: sala.bomba?.desactivador === id,
     };
   });
   tabla.forEach((f) => { f.total = f.votos + f.extra; });
-  tabla.sort((a, b) => b.total - a.total || Number(b.desactivo) - Number(a.desactivo) || b.calientes - a.calientes);
+  tabla.sort((a, b) => b.total - a.total || Number(b.desactivo) - Number(a.desactivo) || b.tres - a.tres);
   tabla.forEach((f, i) => { f.puesto = i + 1; });
   sala.resultados = tabla;
   // La persiana la levantan todos juntos: cada clic de cualquier jugador la sube un poco
@@ -203,12 +203,13 @@ function limpiarPieza(d, sala, jugador) {
     if (!Array.isArray(op?.poli) || op.poli.length < 3 || op.poli.length > 2000) return null;
     const poli = op.poli.map((p) => [num(p?.[0], -2, 3), num(p?.[1], -2, 3)]);
     if (poli.some(([u, v]) => u === null || v === null)) return null;
-    ops.push({ dentro: !!op.dentro, poli: poli.map(([u, v]) => [Math.round(u * 1e4) / 1e4, Math.round(v * 1e4) / 1e4]) });
+    ops.push({ dentro: !!op.dentro, ...(op.rasgado === true && { rasgado: true }), poli: poli.map(([u, v]) => [Math.round(u * 1e4) / 1e4, Math.round(v * 1e4) / 1e4]) });
   }
   const pieza = {
     fuente: f, ops,
     ancho: num(d.ancho, 0.005, 0.5), alto: num(d.alto, 0.005, 0.5),
     x: num(d.x, -1, 1), z: num(d.z, -1, 1), giro: num(d.giro, -20, 20), orden: num(d.orden, 0, 1e6),
+    espejo: d.espejo === true,         // la pieza se volteó (espejo horizontal)
   };
   return Object.values(pieza).some((v) => v === null) ? null : pieza;
 }
@@ -355,9 +356,7 @@ io.on("connection", (socket) => {
     const color = String(datos?.color || "");
     if (!jugador || sala.fase !== "creacion") return responder?.({ ok: false, error: "fase" });
     if (!COLORES_CARTULINA.includes(color)) return responder?.({ ok: false, error: "color" });
-    if (!jugador.cartulinas.has(color) && jugador.cartulinas.size >= MAX_CARTULINAS) {
-      return responder?.({ ok: false, error: "limite" });
-    }
+    // (sin límite de cartulinas: decisión del autor)
     jugador.cartulinas.add(color);
     responder?.({ ok: true, usadas: jugador.cartulinas.size });
   });
@@ -372,6 +371,23 @@ io.on("connection", (socket) => {
     const pieza = limpiarPieza(datos, sala, jugador);
     if (!pieza) return responder?.({ ok: false, error: "pieza" });
     jugador.collage.push(pieza);
+    responder?.({ ok: true });
+  });
+
+  // Un trazo del marcador negro sobre la hoja (puntos en metros desde el centro de la hoja)
+  socket.on("trazo:dibujar", (datos, responder) => {
+    const sala = salaDe();
+    const jugador = sala?.jugadores.get(socket.id);
+    if (!jugador || sala.fase !== "creacion") return responder?.({ ok: false, error: "fase" });
+    if (!jugador.formato) return responder?.({ ok: false, error: "sin-formato" });
+    if (jugador.trazos.length >= MAX_TRAZOS) return responder?.({ ok: false, error: "limite" });
+    const puntos = Array.isArray(datos?.puntos) ? datos.puntos.slice(0, 1500) : [];
+    const limpios = puntos.map((p) => [Number(p?.[0]), Number(p?.[1])])
+      .filter(([x, z]) => Number.isFinite(x) && Number.isFinite(z) && Math.abs(x) <= 1 && Math.abs(z) <= 1)
+      .map(([x, z]) => [Math.round(x * 1e4) / 1e4, Math.round(z * 1e4) / 1e4]);
+    const grosor = Number(datos?.grosor);
+    if (!limpios.length || !(grosor >= 0.001 && grosor <= 0.02)) return responder?.({ ok: false, error: "trazo" });
+    jugador.trazos.push({ puntos: limpios, grosor });
     responder?.({ ok: true });
   });
 
@@ -428,7 +444,7 @@ io.on("connection", (socket) => {
     if (sala.fase !== "resultados") return responder?.({ ok: false, error: "fase" });
     clearTimeout(sala.temporizador);
     for (const j of sala.jugadores.values()) {
-      Object.assign(j, { puntosExtra: 0, formato: null, cartulinas: new Set(), collage: [] });
+      Object.assign(j, { puntosExtra: 0, formato: null, cartulinas: new Set(), collage: [], trazos: [] });
     }
     Object.assign(sala, { tematica: null, bomba: null, presentacion: null, resultados: null, persiana: null, fase: "maquina" });
     sala.revancha = (sala.revancha || 0) + 1;      // para que los navegadores sepan que es otra partida

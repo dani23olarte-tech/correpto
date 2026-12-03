@@ -1,6 +1,7 @@
 // Pantalla de la máquina de temáticas: vista cenital sobre fondo blanco.
 // El anfitrión presiona el botón rojo y sale la tarjeta por la ranura.
 import * as THREE from "three";
+import { sonido } from "/sonidos.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { corregirMetales } from "/materiales.js";
@@ -47,9 +48,23 @@ export async function crearMaquina(contenedor, { alPresionar }) {
   camera.position.set(0, 3, 0);
   camera.lookAt(0, 0, 0);
 
-  const gltf = await new GLTFLoader().loadAsync("/assets/maquina.glb");
+  const [gltf, tapa] = await Promise.all([
+    new GLTFLoader().loadAsync("/assets/maquina.glb"),
+    new THREE.TextureLoader().loadAsync("/assets/boton_tapa.jpg"),
+  ]);
   const modelo = gltf.scene;
   corregirMetales(modelo);
+  // La tapa amarilla dice "PRESIONA EL BOTÓN" (misma letra que tenía "EMERGENCY STOP")
+  tapa.colorSpace = THREE.SRGBColorSpace;
+  tapa.flipY = false;
+  modelo.traverse((o) => {
+    if (o.isMesh && o.material?.name === "Boton_Tapa") {
+      tapa.anisotropy = 8;
+      o.material = o.material.clone();
+      o.material.map = tapa;
+      o.material.needsUpdate = true;
+    }
+  });
   modelo.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   scene.add(modelo);
 
@@ -115,6 +130,7 @@ export async function crearMaquina(contenedor, { alPresionar }) {
   canvas.addEventListener("click", (e) => { if (puedePresionar && sobreBoton(e)) presionar(); });
 
   function presionar() {
+    sonido.botonMaquina();
     puedePresionar = false;
     canvas.style.cursor = "";
     iluminar(false);
@@ -172,6 +188,7 @@ export async function crearMaquina(contenedor, { alPresionar }) {
       await visible();
       await esperar(PAUSA_ANTES);
       const x0 = modelo.position.x;
+      sonido.motorTarjeta(DURACION_TARJETA);
       await animar(DURACION_TARJETA, (t) => {
         tarjeta.position.lerpVectors(tarjetaDentro, tarjetaFuera, salida(t));
         modelo.position.x = x0 + (t < 1 ? Math.sin(t * 140) * VIBRACION : 0);

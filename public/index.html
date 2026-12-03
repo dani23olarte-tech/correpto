@@ -120,8 +120,9 @@
 
   <!-- 4. Máquina de temáticas (pantalla aparte, cenital, fondo blanco) -->
   <section id="pantalla-maquina" class="pantalla-maquina" hidden aria-labelledby="indicacion-maquina">
-    <p id="indicacion-maquina" class="indicacion" tabindex="-1" aria-live="polite"></p>
-    <button type="button" id="boton-maquina" class="boton-secundario boton-maquina" hidden>Presionar el botón</button>
+    <p id="indicacion-maquina" class="indicacion indicacion-maquina" tabindex="-1" aria-live="polite"></p>
+    <!-- Solo para teclado y lectores de pantalla (en pantalla la instrucción está en la tapa del botón) -->
+    <button type="button" id="boton-maquina" class="boton-maquina solo-teclado" hidden>Presionar el botón</button>
     <div id="resultado-tematica" class="resultado-tematica" hidden>
       <p class="etiqueta">La temática es</p>
       <p id="texto-tematica" class="texto-tematica"></p>
@@ -155,10 +156,10 @@
         <h2 id="autor-collage" class="autor-collage" tabindex="-1"></h2>
       </div>
       <div id="bloque-votos" class="bloque-votos">
-        <div class="escala" role="group" aria-label="Vota este collage">
-          <button type="button" class="voto voto-frio" data-voto="frio"><span class="mancha" aria-hidden="true"></span><span class="nombre-voto">Frío</span></button>
-          <button type="button" class="voto voto-intermedio" data-voto="intermedio"><span class="mancha" aria-hidden="true"></span><span class="nombre-voto">Intermedio</span></button>
-          <button type="button" class="voto voto-caliente" data-voto="caliente"><span class="mancha" aria-hidden="true"></span><span class="nombre-voto">Caliente</span></button>
+        <div class="escala" role="group" aria-label="Califica este collage">
+          <button type="button" class="voto voto-mano" data-voto="uno" aria-label="1 punto"><img src="/img/votos/mano-1.png" alt="" width="247" height="420"><span class="nombre-voto">1</span></button>
+          <button type="button" class="voto voto-mano" data-voto="dos" aria-label="2 puntos"><img src="/img/votos/mano-2.png" alt="" width="277" height="420"><span class="nombre-voto">2</span></button>
+          <button type="button" class="voto voto-mano" data-voto="tres" aria-label="3 puntos"><img src="/img/votos/mano-3.png" alt="" width="325" height="420"><span class="nombre-voto">3</span></button>
         </div>
       </div>
       <p id="estado-votos" class="estado-votos" aria-live="polite"></p>
@@ -179,6 +180,7 @@
     <!-- Lista para lectores de pantalla (y respaldo si el 3D no carga) -->
     <ol id="tabla-resultados" class="oculto-visual"></ol>
     <div id="acciones-final" class="acciones-final" hidden>
+      <div id="ver-puestos" class="ver-puestos" role="group" aria-label="Ver cada puesto"></div>
       <button type="button" id="boton-revancha" class="boton-principal" hidden>Revancha</button>
       <p id="espera-revancha" class="espera-revancha" hidden>El anfitrión puede pedir la revancha</p>
       <a href="/" class="boton-secundario boton-volver">Volver al inicio</a>
@@ -186,6 +188,11 @@
   </section>
 
   <p id="aviso-conexion" class="aviso-conexion" role="alert" hidden>Se perdió la conexión con el servidor. Revisa que esté encendido y recarga la página.</p>
+
+  <!-- Sonido: activar o silenciar (se recuerda en este navegador) -->
+  <button type="button" id="boton-sonido" class="boton-sonido" aria-pressed="false" aria-label="Silenciar sonidos" title="Silenciar sonidos">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="ondas" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="tachado" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
 
   <!-- Salir de la partida (máquina y mesa): dos toques para no salir por accidente -->
   <button type="button" id="boton-salir" class="boton-salir" hidden>← Salir</button>

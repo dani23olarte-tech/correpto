@@ -1,4 +1,6 @@
 // Inicio, registro (nombre + 3 fotos), sala de espera y máquina de temáticas.
+import { sonido, silenciado, silenciar } from "/sonidos.js";
+
 const socket = io();
 
 const FOTOS = 3;
@@ -231,9 +233,10 @@ async function actualizarMaquina(sala) {
   if (!sala.tematica) {
     maquina.habilitar(soyAnfitrion);
     $("boton-maquina").hidden = !soyAnfitrion;
+    // Una sola instrucción arriba (el "presiona el botón" ya está escrito en la tapa del botón)
     $("indicacion-maquina").textContent = soyAnfitrion
-      ? "Presiona el botón rojo de la máquina."
-      : `Esperando a que ${anfitrion?.nombre ?? "el anfitrión"} presione el botón.`;
+      ? "Descubre la situación"
+      : `${anfitrion?.nombre ?? "El anfitrión"} va a descubrir la situación`;
     return;
   }
 
@@ -311,6 +314,7 @@ async function actualizarMesa(sala) {
   }
 
   if (sala.fase === "detenida") {
+    if (relojActivo) sonido.desactivar();
     relojActivo = false;
     ocultarIndicacion();
     mesa.esperarFormato(null);
@@ -404,8 +408,11 @@ async function iniciarEstacion() {
     avisar: avisarMesa,
     pista(texto) { mostrarPista(texto); },
     usarCartulina(color) {
-      socket.emit("cartulina:usar", { color }, (r) => {
-        if (!r?.ok && r?.error === "limite") avisarMesa("Ya usaste tus 2 cartulinas: no puedes cortar una tercera.");
+      socket.emit("cartulina:usar", { color });
+    },
+    dibujar(trazo) {
+      socket.timeout(5000).emit("trazo:dibujar", trazo, (err, r) => {
+        if (err || !r?.ok) avisarMesa("No se pudo guardar el trazo del marcador. Revisa tu conexión.");
       });
     },
     pegar(pieza) {
@@ -468,26 +475,27 @@ async function actualizarPresentacion(sala) {
   }
   const votaron = pr.votaron.length;
   $("estado-votos").textContent = esMio
-    ? `Los demás están votando tu collage (${votaron} de ${votantes}).`
+    ? `Los demás están calificando tu collage (${votaron} de ${votantes}).`
     : miVoto
-      ? `Votaste. Esperando a los demás (${votaron} de ${votantes}).`
-      : "Vota este collage: ¿frío, intermedio o caliente?";
+      ? `Calificaste. Esperando a los demás (${votaron} de ${votantes}).`
+      : "Califica este collage: 1, 2 o 3.";
 }
 
 document.querySelectorAll("[data-voto]").forEach((boton) => {
   boton.addEventListener("click", () => {
     if (miVoto) return;
     miVoto = boton.dataset.voto;
+    sonido.voto();
     document.querySelectorAll("[data-voto]").forEach((b) => {
       b.disabled = true;
       b.setAttribute("aria-pressed", String(b === boton));
     });
-    $("estado-votos").textContent = "Votaste. Esperando a los demás…";
+    $("estado-votos").textContent = "Calificaste. Esperando a los demás…";
     socket.timeout(5000).emit("voto", { valor: miVoto }, (err, r) => {
       if (err || !r?.ok) {
         miVoto = null;
         document.querySelectorAll("[data-voto]").forEach((b) => { b.disabled = false; b.setAttribute("aria-pressed", "false"); });
-        $("estado-votos").textContent = "No se pudo enviar el voto. Inténtalo de nuevo.";
+        $("estado-votos").textContent = "No se pudo enviar tu calificación. Inténtalo de nuevo.";
       }
     });
   });
@@ -528,17 +536,40 @@ async function mostrarResultados(sala) {
   persiana.progreso(progreso);
   if (progreso >= 1 && !persianaAbierta) {
     persianaAbierta = true;
-    persiana.abrir();
     $("ayuda-persiana").hidden = true;
     $("pantalla-persiana").classList.add("abierta");
+    const yaAbierta = persiana;
+    // a oscuras, parpadeo, luz y acercamiento al ganador (el título espera hasta el final)
+    await persiana.abrir();
+    if (persiana !== yaAbierta) return;                       // llegó una revancha mientras tanto
     const ganador = sala.resultados[0];
     $("titulo-persiana").textContent = ganador.id === yo ? "¡Ganaste!" : `El ganador es ${ganador.nombre || "un jugador"}`;
+    $("titulo-persiana").classList.add("revelado");
+    // botones para ver los otros puestos (y toda la pared)
+    const nombres = new Map(sala.resultados.map((f) => [f.puesto, f.nombre || "Jugador"]));
+    $("ver-puestos").innerHTML = persiana.puestos().map((n) =>
+      `<button type="button" data-puesto="${n}" aria-pressed="${n === 1}">${n}.º <span>${escapar(nombres.get(n) || "")}</span></button>`).join("")
+      + `<button type="button" data-puesto="todos" aria-pressed="false">Ver todos</button>`;
+    persiana.alEnfocar(marcarPuesto);
     const soyAnfitrion = sala.jugadores.some((j) => j.id === yo && j.anfitrion);
     $("boton-revancha").hidden = !soyAnfitrion;
     $("espera-revancha").hidden = soyAnfitrion;
-    setTimeout(() => { $("acciones-final").hidden = false; }, 1200);
+    $("acciones-final").hidden = false;
   }
 }
+
+function marcarPuesto(puesto) {
+  document.querySelectorAll("#ver-puestos [data-puesto]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.puesto === String(puesto ?? "todos")));
+  });
+}
+$("ver-puestos").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-puesto]");
+  if (!b || !persiana) return;
+  const puesto = b.dataset.puesto === "todos" ? null : Number(b.dataset.puesto);
+  marcarPuesto(puesto);
+  persiana.ver(puesto);
+});
 
 $("boton-revancha").addEventListener("click", () => {
   const boton = $("boton-revancha");
@@ -575,16 +606,22 @@ function revisarRevancha(sala) {
   $("boton-revancha").disabled = false;
   $("pantalla-persiana").classList.remove("abierta");
   $("titulo-persiana").textContent = "El ganador es...";
+  $("titulo-persiana").classList.remove("revelado");
+  $("ver-puestos").innerHTML = "";
   $("barra-persiana").style.width = "0";
 }
 
 // El reloj se calcula con la hora de fin que dio el servidor: todos ven lo mismo
+let ultimoTic = null;
 function arrancarReloj(fin) {
   relojActivo = true;
   const tic = () => {
     if (!relojActivo) return;
     const restante = fin - (Date.now() + desfase);
     mesa.ponerTiempo(restante);
+    // tic cada segundo (más agudo en los últimos 10)
+    const segundo = Math.ceil(restante / 1000);
+    if (segundo !== ultimoTic && segundo > 0 && segundo <= 600) { if (ultimoTic !== null) sonido.tic(segundo <= 10); ultimoTic = segundo; }
     // Para lectores de pantalla: avisar cada 30 segundos
     const bloque = Math.ceil(restante / 30000);
     if (bloque !== ultimoAvisoLector) {
@@ -656,6 +693,17 @@ $("boton-salir").addEventListener("click", () => {
   clearTimeout(esperaSalir);
   location.href = "/";
 });
+
+// ---------- Sonido: activar o silenciar ----------
+function pintarSonido() {
+  const b = $("boton-sonido");
+  const no = silenciado();
+  b.setAttribute("aria-pressed", String(no));
+  b.setAttribute("aria-label", no ? "Activar sonidos" : "Silenciar sonidos");
+  b.title = b.getAttribute("aria-label");
+}
+$("boton-sonido").addEventListener("click", () => { silenciar(!silenciado()); pintarSonido(); if (!silenciado()) sonido.clic(); });
+pintarSonido();
 
 // ---------- Arranque: inicio o link de sala ----------
 pintarRanuras();

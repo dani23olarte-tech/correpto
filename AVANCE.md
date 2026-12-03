@@ -150,6 +150,27 @@ Cambio 11 — Pedido del autor: unirse con código, botones de regreso y sin her
 - Regreso: "← Volver" en el registro, "← Salir de la sala" en la sala de espera (probado) y "← Salir" arriba a la izquierda en la máquina y la mesa, con dos toques (aparece; la salida no se probó en partida).
 - Al calificar se ocultan el bisturí y el pegastic en todas las estaciones (`mostrarCollages` y `soloPegadas`). Probado en Chrome: con el pegastic dejado encima de la hoja, en la votación no se ve en ninguna estación.
 
+Cambio 12 — Material del autor (`Material de Apoyo/calificaciones` y `correcciones`):
+- Calificación con manos de papel recortadas: 1 dedo (azul) = 1 punto, 2 dedos (amarillo) = 2, 3 dedos (verde) = 3. Desempate: más manos de 3 dedos. Textos "Califica este collage", "Calificaste…". Imágenes en `public/img/votos/` (fondo blanco quitado).
+- Máquina: instrucción "DESCUBRE LA SITUACIÓN" (negrita, mayúsculas); la tapa del botón dice "PRESIONA EL BOTÓN" en Arial Bold como antes "EMERGENCY STOP" (`public/assets/boton_tapa.jpg`, también en `blender/texturas/boton_tapa_presiona.png`); el botón duplicado de abajo solo aparece con teclado.
+- Elegir formato: todo se oscurece menos las tres hojas (capa `CAPA_HOJAS` dibujada sobre un velo) y la instrucción va al centro.
+- Cartulinas sin límite (servidor y navegador).
+- Herramientas nuevas: Voltear (espejo, con animación de giro; `espejo` viaja al servidor), Rasgar (borde irregular con franja blanca de fibras; `rasgado` en el corte) y marcador negro grueso 3D (trazos de 5,5 mm guardados con `trazo:dibujar` y dibujados en la votación y en la pared).
+- Revelación: galería a oscuras tras la persiana, parpadeo de luz, focos que se encienden uno por uno, vuelo de la cámara al 1.º puesto y botones para ver cada puesto o todos.
+- Probado en el navegador de la app: máquina, oscurecido del formato, marcador, voltear, rasgar, manos de calificación, revelación completa y botón "2.º".
+- Pendiente encontrado: si la conexión de un jugador se cae (por ejemplo, el celular cambia de app), al volver el servidor ya no lo reconoce como jugador de la sala.
+
+Cambio 13 — Pedido del autor: "más dinámica la revelación; el control del marcador está extraño":
+- Marcador: en la mano se inclina como un lápiz sostenido con la mano derecha (cuerpo hacia abajo a la derecha) y la punta queda justo bajo el dedo, sin retraso. Modelo más claro (aro metálico, etiqueta "MARCADOR PERMANENTE", punta de fieltro). Trazo de 8 mm. En computador, pegastic, bisturí y marcador quedan en una fila debajo del tapete, sin encimarse ni salirse de la pantalla.
+- Revelación: la persiana sube a oscuras; apagón total y un foco buscador recorre la pared pasando por las obras (de último a primero), se pasa de largo y frena en el ganador; "¡clac!" se prende todo con un pequeño temblor; la cámara vuela al 1.º puesto con un rebote al llegar y cae confeti de cartulina (azul, rojo, amarillo y blanco).
+- Probado en el navegador de la app: marcador en la mano y trazo bajo la punta; revelación completa (buscador, encendido, acercamiento, confeti y botones).
+
+Cambio 14 — Sonidos (pedido del autor):
+- `public/sonidos.js`: todos los sonidos se generan en el navegador con Web Audio (tonos y ruido filtrado), sin archivos de audio descargados. Suenan desde el primer toque o clic (regla de los navegadores).
+- Botón de altavoz abajo a la izquierda en todas las pantallas: silencia o activa, y se recuerda en el navegador.
+- Dónde suenan: botón y motor de la máquina; caída de la bomba; tic del reloj cada segundo (más agudo en los últimos 10); desactivar (relé y dos pitidos); explosión; tomar y soltar papeles; elegir formato; bisturí rayando mientras se corta (más fuerte si el dedo va rápido) y chasquido al terminar; rasgar (crujidos de papel); voltear (giro en el aire); pegastic frotando; marcador sobre el papel mientras se dibuja; calificar con una mano; persiana que baja traqueteando, cada clic y cuando se enrolla; apagón, zumbido del foco buscador con redoble de suspenso, "¡clac!" de las luces y fanfarria con confeti al llegar al ganador.
+- Probado: los 22 sonidos se ejecutan sin errores, una partida completa sin errores y el botón de silencio. No se pudo escucharlos desde aquí: falta que el autor los oiga y diga cuáles ajustar.
+
 ## Falta
 
 1. Construir el juego paso a paso (un cambio por mensaje). El juego ya está completo de principio a fin; siguiente: revisar detalles con el autor (por ejemplo, collages pequeños en celular).

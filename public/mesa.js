@@ -1,12 +1,14 @@
 // Mesa de trabajo con la bomba: vista general (0.5x), la bomba cae en el centro,
 // acercamiento a la estación del jugador (1x) y cronómetro arriba a la derecha.
 import * as THREE from "three";
+import { sonido } from "/sonidos.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { corregirMetales } from "/materiales.js";
 
 const FOV = 28;                  // cámara con un poco de perspectiva: así el metal refleja distinto en cada zona
 const ALTURA_CAIDA = 2.2;        // metros sobre la mesa desde donde cae la bomba
 const CAPA_MESA = 1;             // la superficie de la mesa: lo único que se dibuja fuera de la estación
+const CAPA_HOJAS = 2;            // las tres hojas de formato: se ven encima del velo oscuro al elegir
 
 export async function crearMesa(contenedor, { estacion, cronometro }) {
   const canvas = document.createElement("canvas");
@@ -201,6 +203,13 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
   const suave = (t) => 0.5 - Math.cos(Math.PI * t) / 2;
   let sacudida = 0;
 
+  // Velo oscuro de pantalla completa (para elegir el formato)
+  const escenaVelo = new THREE.Scene();
+  const camaraVelo = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const velo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x08080a, transparent: true, opacity: 0, depthTest: false, toneMapped: false }));
+  escenaVelo.add(velo);
+  let oscuridad = 0;
+
   renderer.setAnimationLoop((ahora) => {
     for (const a of animaciones) {
       a.inicio ??= ahora;
@@ -234,6 +243,19 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
     renderer.setScissor(rectVista.x, H - yArriba - alto, rectVista.w, alto);   // WebGL mide desde abajo
     camera.layers.set(0);
     renderer.render(scene, camera);
+    // 2b. Al elegir formato: todo se oscurece menos las tres hojas
+    oscuridad += ((alElegirFormato ? 0.72 : 0) - oscuridad) * 0.12;
+    if (oscuridad > 0.01) {
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, W, H);
+      velo.material.opacity = oscuridad;
+      renderer.render(escenaVelo, camaraVelo);
+      if (alElegirFormato) {
+        renderer.clearDepth();
+        camera.layers.set(CAPA_HOJAS);
+        renderer.render(scene, camera);
+      }
+    }
     // 3. Capa encima de todo (la pieza que se acerca a la pantalla y las herramientas flotando)
     if (dibujarEncima) {
       renderer.setScissorTest(false);
@@ -436,7 +458,8 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
       }
       const piezas = [...c.piezas].sort((a, b) => a.orden - b.orden);
       for (const [i, d] of piezas.entries()) {
-        const origen = await fuenteDe(d.fuente, d.ancho, d.alto);
+        let origen = await fuenteDe(d.fuente, d.ancho, d.alto);
+        if (d.espejo) origen = espejar(origen);
         const lienzo = document.createElement("canvas");
         lienzo.width = origen.width; lienzo.height = origen.height;
         recortar(lienzo.getContext("2d"), origen, d.ops);
@@ -453,6 +476,15 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
         malla.rotation.y = d.giro + hoja.rotation.y;
         malla.renderOrder = 1000 + i;
         tap.add(malla);
+      }
+      // trazos del marcador, encima de las piezas
+      if (c.trazos?.length && c.formato) {
+        const [w, h] = MEDIDAS_HOJA[c.formato];
+        const tinta = planoTinta(w, h);
+        tinta.dibujar(c.trazos);
+        tinta.malla.position.set(hoja.position.x, 0.007 + piezas.length * 0.0006, hoja.position.z);
+        tinta.malla.rotation.y = hoja.rotation.y;
+        tap.add(tinta.malla);
       }
     }
   }
@@ -481,6 +513,7 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
         const cart = modelo.getObjectByName(`Cartulina_${d.fuente.color[0].toUpperCase() + d.fuente.color.slice(1)}_1`);
         origen = lienzoDeCartulina(cart.material, d.ancho / d.alto);
       }
+      if (d.espejo) origen = espejar(origen);
       const pieza = document.createElement("canvas");
       pieza.width = origen.width; pieza.height = origen.height;
       recortar(pieza.getContext("2d"), origen, d.ops);
@@ -492,6 +525,7 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
       g.drawImage(pieza, (-d.ancho / 2) * PX, (-d.alto / 2) * PX, d.ancho * PX, d.alto * PX);
       g.restore();
     }
+    dibujarTrazos(g, c.trazos, wHoja, hHoja, PX);      // marcador encima de todo
     return lienzo;
   }
 
@@ -550,7 +584,10 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
 
   // Resaltar una hoja: se levanta un poco y se aclara
   const materialesHoja = new Map();
+  // las luces también alumbran la capa de las hojas (si no, se verían grises encima del velo)
+  scene.traverse((o) => { if (o.isLight) o.layers.enable(CAPA_HOJAS); });
   for (const [nombre, hoja] of Object.entries(hojasFormato)) {
+    hoja.layers.enable(CAPA_HOJAS);
     hoja.material = hoja.material.clone();
     hoja.userData.y = hoja.position.y;
     materialesHoja.set(hoja, nombre);
@@ -581,7 +618,7 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
   canvas.addEventListener("click", (e) => {
     if (!alElegirFormato) return;
     const nombre = hojaBajo(e);
-    if (nombre) alElegirFormato(nombre);
+    if (nombre) { sonido.papel(); alElegirFormato(nombre); }
   });
 
   let formatoPuesto = null;
@@ -594,6 +631,7 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
     for (const h of Object.values(hojasFormato)) h.visible = false;
     resaltar(null);
     alElegirFormato = null;
+    contenedor.classList.remove("eligiendo-formato");
     canvas.style.cursor = "";
   }
 
@@ -602,7 +640,10 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
     ponerTiempo(ms) { pantalla.dibujar(ms); },
     ponerFotos,
     // Mientras no haya formato, tocar una hoja llama a "funcion(nombre)"
-    esperarFormato(funcion) { alElegirFormato = funcion; },
+    esperarFormato(funcion) {
+      alElegirFormato = funcion;
+      contenedor.classList.toggle("eligiendo-formato", !!funcion);
+    },
     resaltarFormato: resaltar,
     ponerHojaEnTapete,
     // Presentación de los collages
@@ -674,6 +715,7 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
         sombra.scale.setScalar(1.6 - 0.6 * k);
       });
       // 2. Golpe: se aplasta un poco, rebota y la mesa tiembla
+      sonido.golpeMesa();
       sacudir(0.035, 0.5);
       await animar(0.45, (t) => {
         const golpe = Math.sin(t * Math.PI * 2.5) * Math.exp(-5 * t);
@@ -697,6 +739,7 @@ export async function crearMesa(contenedor, { estacion, cronometro }) {
     },
 
     async explotar() {
+      sonido.explosion();
       contenedor.classList.add("exploto");
       await sacudir(0.05, 1.3);
     },
@@ -764,16 +807,79 @@ function fotoConBorde(img) {
 export function bordePapel(g, ops, W, H) {
   if (!ops.length) return;
   g.globalCompositeOperation = "source-atop";          // solo pinta donde todavía hay papel
-  g.strokeStyle = "rgba(252, 250, 244, 0.92)";
-  g.lineWidth = Math.max(2, Math.max(W, H) * 0.007);
   g.lineJoin = "round";
+  const base = Math.max(W, H);
   for (const op of ops) {
     g.beginPath();
     op.poli.forEach(([u, v], i) => (i ? g.lineTo(u * W, v * H) : g.moveTo(u * W, v * H)));
     g.closePath();
-    g.stroke();
+    if (op.rasgado) {
+      // papel rasgado: una franja blanca ancha e irregular (las fibras del papel), con capas corridas
+      const fibras = (dx, dy, ancho, alfa) => {
+        g.save(); g.translate(dx, dy);
+        g.strokeStyle = `rgba(250, 248, 242, ${alfa})`;
+        g.lineWidth = ancho;
+        g.stroke();
+        g.restore();
+      };
+      const a = Math.max(2, base * 0.006);
+      fibras(a, -a * 0.6, Math.max(6, base * 0.034), 0.35);
+      fibras(-a * 0.8, a, Math.max(5, base * 0.024), 0.5);
+      fibras(0, 0, Math.max(3, base * 0.014), 0.95);
+    } else {
+      g.strokeStyle = "rgba(252, 250, 244, 0.92)";
+      g.lineWidth = Math.max(2, base * 0.007);
+      g.stroke();
+    }
   }
   g.globalCompositeOperation = "source-over";
+}
+
+// Capa de tinta del marcador: un plano del tamaño de la hoja con los trazos dibujados
+export function planoTinta(wHoja, hHoja) {
+  const PX = 2400;
+  const lienzo = document.createElement("canvas");
+  lienzo.width = Math.round(wHoja * PX); lienzo.height = Math.round(hHoja * PX);
+  const g = lienzo.getContext("2d");
+  const tex = new THREE.CanvasTexture(lienzo);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const geo = new THREE.PlaneGeometry(wHoja, hHoja);
+  geo.rotateX(-Math.PI / 2);
+  const malla = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -2 }));
+  malla.renderOrder = 3000;
+  return {
+    malla,
+    dibujar(trazos) { g.clearRect(0, 0, lienzo.width, lienzo.height); dibujarTrazos(g, trazos, wHoja, hHoja, PX); tex.needsUpdate = true; },
+  };
+}
+
+// Imagen volteada (espejo horizontal), para las piezas que el jugador volteó
+export function espejar(imagen) {
+  const c = document.createElement("canvas");
+  c.width = imagen.width; c.height = imagen.height;
+  const g = c.getContext("2d");
+  g.translate(c.width, 0); g.scale(-1, 1);
+  g.drawImage(imagen, 0, 0);
+  return c;
+}
+
+// Trazos del marcador sobre la hoja (en metros, desde el centro de la hoja), dibujados en un lienzo
+export function dibujarTrazos(g, trazos, wHoja, hHoja, PX) {
+  g.save();
+  g.strokeStyle = "#111112";
+  g.lineCap = g.lineJoin = "round";
+  for (const t of trazos || []) {
+    if (!t.puntos?.length) continue;
+    g.lineWidth = (t.grosor || 0.005) * PX;
+    g.beginPath();
+    t.puntos.forEach(([x, z], i) => {
+      const px = (x + wHoja / 2) * PX, py = (z + hHoja / 2) * PX;
+      if (i) g.lineTo(px, py); else { g.moveTo(px, py); g.lineTo(px + 0.01, py); }
+    });
+    g.stroke();
+  }
+  g.restore();
 }
 
 // Recorta una imagen con los cortes de una pieza (lo mismo que hace estacion.js)

@@ -12,14 +12,15 @@
 //  - En la mesa: arrastrar una pieza la mueve. Tocar el pegastic de la mesa lo toma; luego, tocar
 //    una pieza que esté sobre la hoja la pega.
 import * as THREE from "three";
-import { bordePapel } from "/mesa.js";
+import { bordePapel, espejar, planoTinta } from "/mesa.js";
+import { sonido } from "/sonidos.js";
 
 const ALTO_BASE = 0.004;          // las piezas flotan apenas sobre la mesa
 const PASO_ALTURA = 0.0006;       // cada pieza nueva queda un poco más arriba que la anterior
 const MIN_PUNTOS = 6;
 const UMBRAL_ARRASTRE = 10;       // píxeles que hay que mover el dedo para que cuente como arrastre
 
-export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar }) {
+export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar, dibujar = () => {} }) {
   const tapete = mesa.tapete;
   const lienzo = mesa.lienzo;
   const piezas = [];
@@ -30,7 +31,7 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
   // =====================================================================
   // Piezas
   // =====================================================================
-  function crearPieza({ fuente, lienzo: origen, ancho, alto, ops = [], x, z, giro, cartulina = null }) {
+  function crearPieza({ fuente, lienzo: origen, ancho, alto, ops = [], x, z, giro, cartulina = null, espejo = false }) {
     const lienzoPieza = document.createElement("canvas");
     lienzoPieza.width = origen.width;
     lienzoPieza.height = origen.height;
@@ -48,7 +49,7 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     malla.position.set(x, 0, z);
     malla.rotation.y = giro;
     tapete.add(malla);
-    const pieza = { fuente, lienzo: origen, ancho, alto, ops, malla, lienzoPieza, textura, pegada: false, cartulina };
+    const pieza = { fuente, lienzo: origen, ancho, alto, ops, malla, lienzoPieza, textura, pegada: false, cartulina, espejo };
     malla.userData.pieza = pieza;
     dibujarPieza(pieza);
     alFrente(pieza);
@@ -222,14 +223,52 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(lado, d, new THREE.Vector3().crossVectors(lado, d)));
   })();
 
+  // Marcador negro grueso (permanente): se toma tocándolo y se dibuja sobre la hoja
+  const marcador = crearMarcador();
+  marcador.name = "Marcador_Estacion";
+  tapete.add(marcador);
+  {
+    const base = pegastic ? pegastic.position : new THREE.Vector3();
+    marcador.position.set(base.x + 0.05, 0.0095, base.z - 0.06);
+    reposo.set(marcador, { pos: marcador.position.clone(), quat: QUAT_MARCADOR_MESA.clone() });
+    marcador.quaternion.copy(QUAT_MARCADOR_MESA);
+  }
+
   let pegasticEnMano = false;
+  let marcadorEnMano = false;
   const puntoMano = new THREE.Vector3();
   let alturaMano = 0;
   function destinoMesa(obj) {
     if (obj === pegastic && pegasticEnMano) {
       return { pos: puntoMano.clone().add(new THREE.Vector3(0, 0.006 + alturaMano, 0)), quat: QUAT_PEGASTIC };
     }
+    if (obj === marcador && marcadorEnMano) {
+      // la punta toca el papel donde está el dedo; el cuerpo inclinado hacia el jugador
+      return { pos: puntoMano.clone().add(new THREE.Vector3(0, toque?.tipo === "marcador" ? 0.0015 : 0.004, 0)), quat: QUAT_MARCADOR_MANO };
+    }
     return reposo.get(obj);
+  }
+
+  // Tinta del marcador sobre la hoja (se crea con el primer trazo)
+  let tinta = null;
+  const trazos = [];
+  function capaTinta() {
+    if (tinta) return tinta;
+    const hoja = mesa.hoja;
+    hoja.geometry.computeBoundingBox();
+    const cb = hoja.geometry.boundingBox;
+    const w = (cb.max.x - cb.min.x) * hoja.scale.x, h = (cb.max.z - cb.min.z) * hoja.scale.z;
+    tinta = planoTinta(w, h);
+    tinta.malla.position.set(hoja.position.x, 0, hoja.position.z);
+    tinta.malla.rotation.y = anguloY(hoja);
+    tapete.add(tinta.malla);
+    return tinta;
+  }
+  function puntoEnHoja(p) {
+    const enHoja = enLaHoja(p);
+    if (!enHoja) return null;
+    const hoja = mesa.hoja;
+    return [Math.round(enHoja.x * hoja.scale.x * 1e4) / 1e4, Math.round(enHoja.z * hoja.scale.z * 1e4) / 1e4];
   }
 
   // =====================================================================
@@ -385,6 +424,7 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
 
   async function acercarPieza(p) {
     if (cerca || p.pegada) return;
+    sonido.papel();
     const desde = enPantalla(p);
     const origen = { pos: p.malla.position.clone(), giro: p.malla.rotation.y };
     tapete.remove(p.malla);
@@ -393,7 +433,7 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     const d = disposicion();
     const escalaFinal = d.lado / Math.max(p.ancho, p.alto);
     cerca = { pieza: p, origen, cx: d.cx, cy: d.cy, escala: escalaFinal, giro: 0, herramienta: null, animando: true };
-    for (const h of [bisturi, pegastic]) if (h) h.visible = false;                // las herramientas "vuelan" a la pantalla
+    for (const h of [bisturi, pegastic, marcador]) if (h) h.visible = false;                // las herramientas "vuelan" a la pantalla
     for (const h of [bisturiCerca, pegasticCerca]) if (h) h.visible = true;
     pista("Toca el bisturí para cortarla o el pegastic para pegarla en tu hoja. Arrástrala para dejarla en la mesa; toca fuera para soltarla.");
     await mesa.animar(0.45, (t) => {
@@ -407,6 +447,7 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
   // La pieza de cerca vuelve a la mesa (a "destino", en coordenadas del tapete)
   async function soltarCerca(destino = null, { animada = true } = {}) {
     if (!cerca) return null;
+    sonido.papel();
     const { pieza: p, origen } = cerca;
     cerca.animando = true;
     cerca.herramienta = null;
@@ -434,32 +475,88 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     p.malla.rotation.set(0, origen.giro, 0);
     p.malla.scale.setScalar(1);
     alFrente(p);
-    for (const h of [bisturi, pegastic]) if (h) h.visible = true;
+    for (const h of [bisturi, pegastic, marcador]) if (h) h.visible = true;
     for (const h of [bisturiCerca, pegasticCerca]) if (h) h.visible = false;
     cerca = null;
     pistaMesa();
     return p;
   }
 
-  // Corte con el bisturí sobre la pieza de cerca
-  function cortarCerca(puntos) {
-    if (puntos.length < MIN_PUNTOS) { avisar("Mantén presionado y dibuja la forma que quieres recortar."); return; }
-    const p = cerca.pieza;
-    // Límite de cartulinas: una cartulina cuenta como usada en su primer corte
-    if (p.cartulina && !cartulinasUsadas.has(p.cartulina) && cartulinasUsadas.size >= 2) {
-      avisar("Ya usaste tus 2 cartulinas: no puedes cortar una tercera.");
-      return;
+  // Volumen del sonido de arrastre según la velocidad del dedo
+  function sonarArrastre(t, x, y, tiempo) {
+    if (!t.sonido) return;
+    const [x0, y0, t0] = t.ultimo;
+    const vel = Math.hypot(x - x0, y - y0) / Math.max(8, tiempo - t0);
+    t.sonido.mover(vel);
+    t.ultimo = [x, y, tiempo];
+    clearTimeout(t.quieto);
+    t.quieto = setTimeout(() => t.sonido?.mover(0), 90);      // si el dedo se detiene, se calla
+  }
+
+  // ---- Voltear (espejo) y rasgar: dos botones debajo de la pieza de cerca ----
+  const acciones = document.createElement("div");
+  acciones.className = "acciones-pieza";
+  acciones.hidden = true;
+  acciones.innerHTML = `<button type="button" data-accion="voltear"><span aria-hidden="true">⇋</span> Voltear</button>
+    <button type="button" data-accion="rasgar" aria-pressed="false"><span aria-hidden="true">≈</span> Rasgar</button>`;
+  lienzo.parentElement.append(acciones);
+  acciones.addEventListener("pointerdown", (e) => e.stopPropagation());
+  acciones.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-accion]");
+    if (!b || !cerca || cerca.animando) return;
+    if (b.dataset.accion === "voltear") voltearCerca();
+    else {
+      cerca.herramienta = cerca.herramienta === "rasgar" ? null : "rasgar";
+      pista(cerca.herramienta === "rasgar" ? "Dibuja por dónde quieres rasgar la pieza: el borde quedará rasgado." : "Toca el bisturí para cortarla o el pegastic para pegarla en tu hoja.");
     }
-    const poli = suavizarTrazo(puntos).map(([x, y]) => uvCerca(x, y));
-    const opsDentro = [...p.ops, { poli, dentro: true }];
+  });
+  function ubicarAcciones() {
+    const ver = !!cerca && !cerca.animando && activa;
+    acciones.hidden = !ver;
+    if (!ver) return;
+    const d = disposicion();
+    const lado = Math.max(cerca.pieza.ancho, cerca.pieza.alto) * cerca.escala;
+    acciones.style.left = `${d.cx}px`;
+    acciones.style.top = `${Math.min(cerca.cy + lado / 2 + 14, H - 170)}px`;
+    acciones.querySelector('[data-accion="rasgar"]').setAttribute("aria-pressed", String(cerca.herramienta === "rasgar"));
+  }
+  // Voltear: la pieza gira como una hoja en el aire y queda en espejo
+  async function voltearCerca() {
+    const p = cerca.pieza;
+    sonido.voltear();
+    cerca.animando = true;
+    let cambiada = false;
+    await mesa.animar(0.42, (t) => {
+      ponerCerca(p, cerca.cx, cerca.cy, cerca.escala, cerca.giro);
+      p.malla.scale.x = cerca.escala * Math.max(0.02, Math.abs(Math.cos(Math.PI * t)));
+      if (!cambiada && t >= 0.5) {
+        cambiada = true;
+        p.espejo = !p.espejo;
+        p.lienzo = espejar(p.lienzo);
+        p.ops = p.ops.map((op) => ({ ...op, poli: op.poli.map(([u, v]) => [1 - u, v]) }));
+        dibujarPieza(p);
+      }
+    });
+    ponerCerca(p, cerca.cx, cerca.cy, cerca.escala, cerca.giro);
+    cerca.animando = false;
+  }
+
+  // Corte con el bisturí sobre la pieza de cerca
+  function cortarCerca(puntos, rasgar = false) {
+    if (puntos.length < MIN_PUNTOS) { avisar(rasgar ? "Mantén presionado y dibuja por dónde quieres rasgar." : "Mantén presionado y dibuja la forma que quieres recortar."); return; }
+    const p = cerca.pieza;
+    let linea = suavizarTrazo(puntos);
+    if (rasgar) linea = rasgarTrazo(linea);
+    const poli = linea.map(([x, y]) => uvCerca(x, y));
+    const opsDentro = [...p.ops, { poli, dentro: true, ...(rasgar && { rasgado: true }) }];
     if (!tienePapel(p.lienzo, opsDentro)) { avisar("Ese trazo no toca la pieza. Dibuja el corte encima de ella."); return; }
     if (p.cartulina && !cartulinasUsadas.has(p.cartulina)) { cartulinasUsadas.add(p.cartulina); usarCartulina(p.cartulina); }
 
     // Lo recortado es una pieza nueva que queda en la pantalla; el sobrante vuelve a la mesa
-    const opsFuera = [...p.ops, { poli, dentro: false }];
+    const opsFuera = [...p.ops, { poli, dentro: false, ...(rasgar && { rasgado: true }) }];
     const nueva = crearPieza({
       fuente: p.fuente, cartulina: p.cartulina, lienzo: p.lienzo, ancho: p.ancho, alto: p.alto,
-      ops: opsDentro, x: cerca.origen.pos.x, z: cerca.origen.pos.z, giro: cerca.origen.giro,
+      ops: opsDentro, x: cerca.origen.pos.x, z: cerca.origen.pos.z, giro: cerca.origen.giro, espejo: p.espejo,
     });
     tapete.remove(nueva.malla);
     escenaCerca.add(nueva.malla);
@@ -472,7 +569,8 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     const origen = cerca.origen;
     cerca.pieza = nueva;
     cerca.herramienta = null;
-    pista("Recortado. Toca el bisturí para seguir cortando o el pegastic para pegarlo en tu hoja.");
+    if (rasgar) sonido.rasgar(); else sonido.corteListo();
+    pista(rasgar ? "Rasgado. Puedes seguir cortando, rasgar otra vez, voltearlo o pegarlo." : "Recortado. Toca el bisturí para seguir cortando o el pegastic para pegarlo en tu hoja.");
     // El sobrante baja a su lugar en la mesa (o desaparece si el corte se llevó todo)
     if (!tienePapel(sobrante.lienzo, opsFuera)) { quitar(sobrante); return; }
     const desde = { x: cerca.cx, y: cerca.cy, escala: cerca.escala };
@@ -519,6 +617,7 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     pegasticEnMano = true;
     const c = pieza.malla.position.clone();
     const r = Math.min(pieza.ancho, pieza.alto) * 0.3;
+    sonido.pegar(0.75);
     await mesa.animar(0.75, (t) => {
       puntoMano.set(c.x + Math.sin(t * Math.PI * 6) * r, 0, c.z + (t - 0.5) * r * 1.4);
       alturaMano = -0.002 * Math.sin(t * Math.PI);
@@ -531,7 +630,7 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     pegar({
       fuente: pieza.fuente, ops: pieza.ops, ancho: pieza.ancho, alto: pieza.alto,
       x: enHoja.x * hoja.scale.x, z: enHoja.z * hoja.scale.z,
-      giro: pieza.malla.rotation.y - anguloY(hoja), orden: pieza.malla.renderOrder,
+      giro: pieza.malla.rotation.y - anguloY(hoja), orden: pieza.malla.renderOrder, espejo: !!pieza.espejo,
     });
   }
 
@@ -572,12 +671,12 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     return mejor;
   }
   function herramientaBajo(evento) {
-    const objs = [bisturi, pegastic].filter((o) => o && o.visible && !(o === pegastic && pegasticEnMano));
+    const objs = [bisturi, pegastic, marcador].filter((o) => o && o.visible && !(o === pegastic && pegasticEnMano) && !(o === marcador && marcadorEnMano));
     const g = mesa.rayo(evento).intersectObjects(objs, true)[0];
     if (!g) return null;
     let o = g.object;
-    while (o && o !== bisturi && o !== pegastic) o = o.parent;
-    return o === bisturi ? "bisturi" : o === pegastic ? "pegastic" : null;
+    while (o && o !== bisturi && o !== pegastic && o !== marcador) o = o.parent;
+    return o === bisturi ? "bisturi" : o === pegastic ? "pegastic" : o === marcador ? "marcador" : null;
   }
   const posPantalla = (e) => {
     const r = lienzo.getBoundingClientRect();
@@ -597,10 +696,12 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     // ----- Con una pieza de cerca -----
     if (cerca) {
       if (cerca.animando) return;
-      if (cerca.herramienta === "bisturi") {
+      const sobreHerramienta = (bisturiCerca && dentroDe(cajaPantalla(bisturiCerca), x, y)) || (pegasticCerca && dentroDe(cajaPantalla(pegasticCerca), x, y));
+      if (cerca.herramienta === "bisturi" || (cerca.herramienta === "rasgar" && !sobreHerramienta)) {
+        const rasgar = cerca.herramienta === "rasgar";
         const imanEstado = {};
-        const [xi, yi] = puntoConIman(x, y, imanEstado, e.timeStamp);
-        toque = { tipo: "corte", puntos: [[xi, yi]], imanEstado, id: e.pointerId };
+        const [xi, yi] = rasgar ? [x, y] : puntoConIman(x, y, imanEstado, e.timeStamp);
+        toque = { tipo: "corte", puntos: [[xi, yi]], imanEstado, id: e.pointerId, rasgar, sonido: sonido.arrastre(rasgar ? "rasgar" : "bisturi"), ultimo: [x, y, e.timeStamp] };
         dedo.x = xi; dedo.y = yi;
         capturar(e);
         const r = lienzo.getBoundingClientRect();
@@ -627,13 +728,25 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
       return;
     }
     const p = puntoEnMesa(e);
-    if (p && pegasticEnMano) puntoMano.set(p.x, 0, p.z);
+    if (p && (pegasticEnMano || marcadorEnMano)) puntoMano.set(p.x, 0, p.z);
     // El bisturí y el pegastic: arrastrarlos los cambia de lugar; tocarlos (sin arrastrar) los usa
     const h = herramientaBajo(e);
     if (h && p) {
-      const obj = h === "bisturi" ? bisturi : pegastic;
+      const obj = h === "bisturi" ? bisturi : h === "pegastic" ? pegastic : marcador;
       toque = { tipo: "herramienta", h, obj, desde: p, inicio: reposo.get(obj).pos.clone(), x0: x, y0: y, movida: false };
       capturar(e);
+      return;
+    }
+    if (marcadorEnMano && !h) {
+      const enHoja = p && puntoEnHoja(p);
+      if (enHoja) {
+        // empieza un trazo: la tinta va encima de las piezas que ya están en la hoja
+        const capa = capaTinta();
+        capa.malla.position.y = ALTO_BASE + (orden + 1) * PASO_ALTURA;
+        toque = { tipo: "marcador", trazo: { puntos: [enHoja], grosor: GROSOR_MARCADOR }, id: e.pointerId, sonido: sonido.arrastre("marcador"), ultimo: [x, y, e.timeStamp] };
+        capa.dibujar([...trazos, toque.trazo]);
+        capturar(e);
+      } else { marcadorEnMano = false; pistaMesa(); }               // tocar fuera de la hoja: lo suelta
       return;
     }
     const pieza = piezaBajo(e);
@@ -666,10 +779,20 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     }
     if (!cerca) {
       const p = puntoEnMesa(e);
-      if (p && pegasticEnMano) puntoMano.set(p.x, 0, p.z);
+      if (p && (pegasticEnMano || marcadorEnMano)) puntoMano.set(p.x, 0, p.z);
+      if (toque?.tipo === "marcador" && e.pointerId === toque.id && p) {
+        const q = puntoEnHoja(p);
+        sonarArrastre(toque, x, y, e.timeStamp);
+        const ult = toque.trazo.puntos.at(-1);
+        if (q && Math.hypot(q[0] - ult[0], q[1] - ult[1]) > 0.0008 && toque.trazo.puntos.length < 1500) {
+          toque.trazo.puntos.push(q);
+          capaTinta().dibujar([...trazos, toque.trazo]);
+        }
+        return;
+      }
     }
     if (!toque) {
-      if (!cerca && !pegasticEnMano && activa && !mesa.eligiendoFormato()) {
+      if (!cerca && !pegasticEnMano && !marcadorEnMano && activa && !mesa.eligiendoFormato()) {
         const sobre = herramientaBajo(e) || piezaBajo(e);
         lienzo.style.cursor = sobre ? (sobre.pegada ? "not-allowed" : "pointer") : "";
       }
@@ -677,7 +800,8 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     }
     if (toque.tipo === "corte") {
       if (e.pointerId !== toque.id) return;            // solo cuenta el dedo (o mouse) que empezó el corte
-      const [xi, yi] = puntoConIman(x, y, toque.imanEstado, e.timeStamp);
+      const [xi, yi] = toque.rasgar ? [x, y] : puntoConIman(x, y, toque.imanEstado, e.timeStamp);
+      sonarArrastre(toque, x, y, e.timeStamp);
       toque.puntos.push([xi, yi]);
       dedo.x = xi; dedo.y = yi;                    // la punta de la cuchilla sigue al borde
       const r = lienzo.getBoundingClientRect();
@@ -725,10 +849,16 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     if (t?.tipo === "corte" && e.pointerId !== t.id) return;   // otro dedo no termina el corte
     toque = null;
     if (!t) return;
-    if (t.tipo === "corte") { trazo.borrar(); cortarCerca(t.puntos); return; }
+    if (t.tipo === "corte") { t.sonido?.parar(); trazo.borrar(); cortarCerca(t.puntos, t.rasgar); return; }
+    if (t.tipo === "marcador") {
+      t.sonido?.parar();
+      if (t.trazo.puntos.length) { trazos.push(t.trazo); dibujar(t.trazo); }
+      return;
+    }
     if (t.tipo === "piezaMesa" && !t.movida) acercarPieza(t.pieza);     // tocar (sin arrastrar): sube a la pantalla
     if (t.tipo === "herramienta" && !t.movida) {
-      if (t.h === "pegastic") { pegasticEnMano = true; pistaMesa(); }
+      if (t.h === "pegastic") { pegasticEnMano = true; marcadorEnMano = false; sonido.clic(); pistaMesa(); }
+      else if (t.h === "marcador") { marcadorEnMano = true; pegasticEnMano = false; sonido.clic(); pistaMesa(); }
       else avisar("Toca una foto o una cartulina para acercarla y cortarla.");
     }
     if (t.tipo === "herramienta" && t.movida) lienzo.style.cursor = "";
@@ -748,14 +878,22 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
   let vivo = true;
   (function cuadro(ms) {
     if (!vivo) return;
-    for (const obj of [bisturi, pegastic]) {
+    for (const obj of [bisturi, pegastic, marcador]) {
       if (!obj) continue;
       const d = destinoMesa(obj);
+      // en la mano, el marcador sigue al dedo sin retraso (la punta queda justo donde se dibuja)
+      if (obj === marcador && marcadorEnMano && obj.position.distanceTo(d.pos) < 0.05) {
+        obj.position.copy(d.pos);
+        obj.quaternion.slerp(d.quat, 0.5);
+        continue;
+      }
       obj.position.lerp(d.pos, 0.28);
       obj.quaternion.slerp(d.quat, 0.22);
     }
     if (cerca) ubicarHerramientasCerca((ms || 0) / 1000);
-    if (cerca?.herramienta === "bisturi" || pegasticEnMano) lienzo.style.cursor = "none";
+    if (cerca?.herramienta === "bisturi" || pegasticEnMano || marcadorEnMano) lienzo.style.cursor = "none";
+    else if (cerca?.herramienta === "rasgar") lienzo.style.cursor = "crosshair";
+    ubicarAcciones();
     lienzo.parentElement.classList.toggle("acercado", mesa.acercado() && !cerca);
     requestAnimationFrame(cuadro);
   })();
@@ -815,9 +953,11 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
       ];
       cartulinasS.forEach((p, i) => destinos.push({ pieza: p, x: c.x + hw - 0.16 + i * 0.01, z: c.z + hh - 0.16 + i * 0.01, giro: -0.25 + i * 0.22 }));
       // herramientas a la izquierda, debajo de las fotos (sin tapar la ayuda de abajo)
-      // (más abajo que las fotos: el pegastic es largo y si no, tapa la última foto)
-      puestoBisturi = new THREE.Vector3(c.x - hw + 0.17, 0, c.z + hh * 0.66);
-      puestoPegastic = new THREE.Vector3(c.x - hw + 0.08, 0, c.z + hh * 0.66);
+      // fila de herramientas debajo del tapete, a la izquierda (sin tocar el borde de la pantalla
+      // ni encimarse): pegastic, bisturí y marcador
+      const xBase = Math.max(c.x - hw + 0.1, c.x - sw - 0.12);
+      puestoPegastic = new THREE.Vector3(xBase, 0, c.z + hh * 0.62);
+      puestoBisturi = new THREE.Vector3(xBase + 0.1, 0, c.z + hh * 0.7);
     }
 
     // Las piezas vuelan a su nuevo lugar
@@ -833,12 +973,16 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     // Las herramientas también: cambia su lugar de reposo y el cuadro las lleva allí
     if (bisturi) reposo.get(bisturi).pos.set(puestoBisturi.x, reposo.get(bisturi).pos.y, puestoBisturi.z);
     if (pegastic) reposo.get(pegastic).pos.set(puestoPegastic.x, reposo.get(pegastic).pos.y, puestoPegastic.z);
+    // el marcador, al lado del pegastic
+    reposo.get(marcador).pos.set(puestoPegastic.x + (hh > hw ? 0.21 : 0.2), 0.0095, puestoPegastic.z + (hh > hw ? 0.0 : 0.04));
   }
 
   function pistaMesa() {
-    pista(pegasticEnMano
+    pista(marcadorEnMano
+      ? "Dibuja sobre tu hoja con el marcador. Toca fuera de la hoja para soltarlo."
+      : pegasticEnMano
       ? "Toca una pieza que esté sobre tu hoja para pegarla. Toca la mesa para soltar el pegastic."
-      : "Toca una foto o cartulina para acercarla. Arrastra fotos y herramientas para moverlas. Toca el pegastic para pegar.");
+      : "Toca una foto o cartulina para acercarla. Toca el pegastic para pegar o el marcador para dibujar.");
   }
   pistaMesa();
   // Al empezar a trabajar: la cámara se centra en la hoja y todo se acomoda alrededor
@@ -851,7 +995,9 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
       toque = null;
       trazo.borrar();
       pegasticEnMano = false;
+      marcadorEnMano = false;
       if (cerca) soltarCerca(null, { animada: false });
+      acciones.hidden = true;
       if (mesa.acercado()) mesa.alejar();
       lienzo.style.cursor = "";
     },
@@ -860,7 +1006,7 @@ export function crearEstacion(mesa, { fotos, avisar, pista, usarCartulina, pegar
     soloPegadas() {
       for (const p of piezas) if (!p.pegada) p.malla.visible = false;
       // y sin herramientas: al calificar solo se ve el collage
-      for (const h of [bisturi, pegastic, bisturiCerca, pegasticCerca]) if (h) h.visible = false;
+      for (const h of [bisturi, pegastic, bisturiCerca, pegasticCerca, marcador]) if (h) h.visible = false;
     },
   };
 }
@@ -976,4 +1122,57 @@ function simplificar(pts, tolerancia) {
     if (max > tolerancia) { guardar[idx] = 1; pila.push([a, idx], [idx, b]); }
   }
   return pts.filter((_, i) => guardar[i]);
+}
+
+// ---------- Marcador negro grueso (modelo simple: cuerpo, tapa, etiqueta y punta de fieltro) ----------
+const GROSOR_MARCADOR = 0.008;       // 8 mm de trazo (marcador grueso)
+const QUAT_MARCADOR_MESA = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.55, -Math.PI / 2, "YXZ"));
+// en la mano: inclinado como un lápiz que se sostiene con la mano derecha (el cuerpo hacia abajo a la derecha)
+const QUAT_MARCADOR_MANO = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.62, 0.55, 0.56).normalize());
+function crearMarcador() {
+  // la punta está en el origen y el marcador crece hacia +Y (así "en la mano" la punta toca la hoja)
+  const g = new THREE.Group();
+  const negro = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.38, metalness: 0.05 });
+  const fieltro = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.95 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0xc4c8cf, roughness: 0.25, metalness: 1 });
+  const tapaMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.3 });
+  const etiqueta = document.createElement("canvas");
+  etiqueta.width = 512; etiqueta.height = 160;
+  const e = etiqueta.getContext("2d");
+  e.fillStyle = "#f4f4f0"; e.fillRect(0, 0, 512, 160);
+  e.fillStyle = "#111"; e.font = '800 64px "Inter", Arial, sans-serif'; e.textBaseline = "middle";
+  e.fillText("MARCADOR", 26, 62);
+  e.font = '600 30px "Inter", Arial, sans-serif'; e.fillText("PERMANENTE · NEGRO", 28, 118);
+  const texEtiqueta = new THREE.CanvasTexture(etiqueta);
+  texEtiqueta.colorSpace = THREE.SRGBColorSpace;
+  texEtiqueta.anisotropy = 4;
+  const pieza = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = true; g.add(m); return m; };
+  pieza(new THREE.CylinderGeometry(0.0016, 0.0044, 0.009, 20), fieltro, 0.0045);            // punta de fieltro (cincel)
+  pieza(new THREE.CylinderGeometry(0.0058, 0.0072, 0.01, 24), negro, 0.014);                // cuello
+  pieza(new THREE.CylinderGeometry(0.0096, 0.0096, 0.004, 28), metal, 0.021);               // aro metálico
+  pieza(new THREE.CylinderGeometry(0.0095, 0.0095, 0.096, 28), negro, 0.071);               // cuerpo
+  pieza(new THREE.CylinderGeometry(0.00958, 0.00958, 0.06, 32, 1, true), new THREE.MeshStandardMaterial({ map: texEtiqueta, roughness: 0.55 }), 0.07);
+  pieza(new THREE.CylinderGeometry(0.0103, 0.0103, 0.034, 28), tapaMat, 0.135);             // tapa puesta atrás
+  pieza(new THREE.BoxGeometry(0.0032, 0.026, 0.006), metal, 0.132).position.x = 0.0108;     // clip
+  return g;
+}
+
+// Rasgar: la línea se vuelve irregular, con dientes pequeños y ondas, como papel roto con la mano
+function rasgarTrazo(pts) {
+  if (pts.length < 4) return pts;
+  // puntos cada 2,5 px
+  const salida = [];
+  let semilla = Math.floor(Math.random() * 1e6);
+  const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
+  let onda = 0, ondaObjetivo = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    const nx = -dy / L, ny = dx / L;
+    if (i % 3 === 0) ondaObjetivo = (azar() - 0.5) * 13;         // ondulación amplia
+    onda += (ondaObjetivo - onda) * 0.45;
+    const diente = (azar() - 0.5) * 5.5;                          // fibras sueltas
+    salida.push([pts[i][0] + nx * (onda + diente), pts[i][1] + ny * (onda + diente)]);
+  }
+  return salida;
 }

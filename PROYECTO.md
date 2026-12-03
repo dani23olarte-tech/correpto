@@ -57,7 +57,7 @@ Cualquier persona que quiera divertirse, estimular su creatividad y pasar un bue
 ### Elementos 3D principales
 
 1. **Bomba** con temporizador: 5 cartuchos de dinamita rojos atados con cinta negra, caja de temporizador gris con pantalla digital roja de 7 segmentos (empieza en `03:00`) y cables rojos, negros, azules y amarillos (referente: `bomba de tiempo.jpeg`). Está en el **centro de la mesa**. En el modelo 3D, la pantalla es el objeto `Bomba_Pantalla`: **el programa debe actualizar sus números con la cuenta regresiva**.
-2. **Máquina con un botón** que, al presionarlo, expulsa una **tarjeta** con la temática aleatoria. Diseño aprobado por el autor (no había referente del cuerpo): caja de metal gris pintado y gastado (32 × 22 × 24 cm) con remaches, rejilla lateral y una **ranura al frente** por donde sale la tarjeta. Encima tiene el **botón de emergencia**: caja amarilla con botón rojo de hongo y el texto "EMERGENCY STOP" (referente: `Boton para parar la ruleta.jpeg`). La **tarjeta** usa la plantilla del autor `Material de Apoyo/TARJETAS BR-02.png` (logo "correpto" arriba, garabatos y bloque de color con la temática en minúsculas, tipografía Ancizar Sans Light). Hay **una tarjeta por temática** en `public/assets/tarjetas/tarjeta_01.png` a `tarjeta_30.png` (el número es el de la lista de temáticas), alternando **cian, magenta y amarillo**. En la amarilla el texto y el logo van en gris casi negro para que haya contraste. Se generan con `blender/generar_tarjetas.py`. La máquina **no está sobre la mesa**: aparece en una **pantalla aparte**, vista **cenital** (desde arriba) sobre **fondo blanco**. En el modelo 3D, la tarjeta es `Tarjeta_Tematica`: **el programa debe escribir en ella la temática que salió**.
+2. **Máquina con un botón** (instrucción en pantalla: **"DESCUBRE LA SITUACIÓN"**, en negrita y mayúsculas; la tapa del botón dice **"PRESIONA EL BOTÓN"** en círculo, con la misma letra que tenía "EMERGENCY STOP") que, al presionarlo, expulsa una **tarjeta** con la temática aleatoria. Diseño aprobado por el autor (no había referente del cuerpo): caja de metal gris pintado y gastado (32 × 22 × 24 cm) con remaches, rejilla lateral y una **ranura al frente** por donde sale la tarjeta. Encima tiene el **botón de emergencia**: caja amarilla con botón rojo de hongo y el texto "EMERGENCY STOP" (referente: `Boton para parar la ruleta.jpeg`). La **tarjeta** usa la plantilla del autor `Material de Apoyo/TARJETAS BR-02.png` (logo "correpto" arriba, garabatos y bloque de color con la temática en minúsculas, tipografía Ancizar Sans Light). Hay **una tarjeta por temática** en `public/assets/tarjetas/tarjeta_01.png` a `tarjeta_30.png` (el número es el de la lista de temáticas), alternando **cian, magenta y amarillo**. En la amarilla el texto y el logo van en gris casi negro para que haya contraste. Se generan con `blender/generar_tarjetas.py`. La máquina **no está sobre la mesa**: aparece en una **pantalla aparte**, vista **cenital** (desde arriba) sobre **fondo blanco**. En el modelo 3D, la tarjeta es `Tarjeta_Tematica`: **el programa debe escribir en ella la temática que salió**.
 3. **Mesa metálica cuadrada** de 2,4 × 2,4 m: tabla de metal gris y estructura de tubos **pintada de naranja** (patas, marco bajo la tabla y travesaños inferiores), con ruedas. Referente: `Material de Apoyo/Referentes/patas mesa.webp`.
 4. **Tapetes verdes de corte.**
 5. **Bisturí metálico.**
@@ -232,26 +232,18 @@ Cuando se detiene el tiempo, empieza la presentación:
 5. Cuando **todos** han votado el collage presentado, la cámara vuelve a **0.5x** y se desplaza **hacia la derecha** al siguiente collage.
 6. Se repite hasta presentar **todos** los trabajos.
 
-**Escala térmica de votación:**
+**Calificación con manos de papel** (material del autor en `Material de Apoyo/calificaciones/`):
 
-| Voto | Significado |
+| Mano | Puntos |
 |---|---|
-| **Frío** | Resultado malo |
-| **Intermedio** | Resultado neutral |
-| **Caliente** | Resultado muy bueno |
+| **1 dedo** (azul) | **1 punto** |
+| **2 dedos** (amarillo) | **2 puntos** |
+| **3 dedos** (verde) | **3 puntos** |
 
-- Los jugadores votan por los collages de **los demás participantes**. Mientras se vota, se muestra **el nombre del autor** de cada collage (decisión del autor). Quien es autor del collage presentado ve "Tu collage" y espera a que los demás voten.
-- Los botones de voto son tres manchas de color difuminadas (azul = Frío, amarillo = Intermedio, rojo = Caliente), como la referencia `puntuación caliente_frio.jpeg`.
-- Valor de cada voto:
-
-| Voto | Puntos |
-|---|---|
-| **Frío** | **1 punto** |
-| **Intermedio** | **3 puntos** |
-| **Caliente** | **5 puntos** |
-
+- Los jugadores califican los collages de **los demás participantes**. Mientras se califica, se muestra **el nombre del autor** de cada collage (decisión del autor). Quien es autor del collage presentado ve "Tu collage" y espera a que los demás califiquen.
+- Los botones son las tres manos recortadas, como pegatinas de papel.
 - La puntuación final de cada jugador es la **suma de los puntos de todos los votos recibidos**, más los **2 puntos adicionales** si desactivó la bomba.
-- **Empates:** si dos o más jugadores tienen la misma puntuación, queda por encima **el jugador que desactivó la bomba**. Si ninguno de los empatados desactivó la bomba, queda por encima **el que recibió más votos Caliente**.
+- **Empates:** si dos o más jugadores tienen la misma puntuación, queda por encima **el jugador que desactivó la bomba**. Si ninguno de los empatados desactivó la bomba, queda por encima **el que recibió más manos de 3 dedos**.
 
 ### 4.9. Revelación del ganador
 
@@ -259,6 +251,8 @@ Cuando se detiene el tiempo, empieza la presentación:
 2. En pantalla aparece el texto: **"El ganador es..."**
 3. **Todos** los jugadores deben hacer **clic izquierdo repetidamente** para levantar la persiana. Con cada clic **sube progresivamente** hasta revelar los resultados Los clics de todos se suman: se necesitan 7 clics por jugador.
 4. Los resultados aparecen sobre una **pared blanca**, como en una **exposición de arte**.
+
+**Revelación con expectativa** (pedido del autor): cuando la persiana termina de subir, la galería está **a oscuras** (no se ve nada). Luego **la luz parpadea** como tubos que arrancan, **se prende por completo** y los focos se encienden uno por uno (el del ganador al final). Después la cámara hace un **acercamiento dinámico al 1.º puesto** (con un leve arco) y aparece "El ganador es [nombre]" (o "¡Ganaste!"). Debajo hay botones para **ver cada puesto** ("1.º", "2.º", "3.º", "4.º" con su nombre) y "Ver todos"; también se puede tocar una obra para acercarse y otra vez para volver.
 
 **Composición de los resultados:**
 
@@ -293,6 +287,9 @@ Cuando se detiene el tiempo, empieza la presentación:
 - Observar la temática aleatoria.
 - Seleccionar el formato de papel para su collage.
 - Recortar fotografías y cartulinas con el bisturí.
+- **Rasgar** una pieza (botón "Rasgar" debajo de la pieza de cerca): se dibuja por dónde romperla y el borde queda irregular, con una franja blanca de fibras.
+- **Voltear** una pieza (botón "Voltear"): queda en espejo.
+- **Marcador negro grueso** (objeto 3D en la mesa, junto al pegastic): se toca para tomarlo y se dibuja sobre la hoja; tocar fuera de la hoja lo suelta. Los trazos forman parte del collage.
 - Mover y organizar libremente los elementos **antes** de pegarlos.
 - Pegar elementos usando el pegastic.
 - Desactivar la bomba.
@@ -306,7 +303,7 @@ Cuando se detiene el tiempo, empieza la presentación:
 - **Cortar y pegar son acciones irreversibles.**
 - **Corte libre con el bisturí:** el jugador mantiene presionado el clic del mouse y dibuja con él la forma que quiera recortar, como con un bisturí real. Al soltar el clic, la forma dibujada queda recortada.
 - **Las cartulinas funcionan igual que las fotografías:** se recortan con el bisturí (corte libre), sus fragmentos sobrantes quedan disponibles para reutilizarse y se pegan con el pegastic.
-- **Límite de cartulinas:** una cartulina cuenta como usada (dentro del límite de 2 por jugador) **en cuanto el jugador le hace el primer corte**, aunque después no pegue ningún trozo. Cuando ya cortó 2 cartulinas, no puede cortar una tercera.
+- **Cartulinas sin límite:** cada jugador puede cortar todas las cartulinas que quiera (el autor quitó el límite de 2).
 - **Antes de pegar**, el jugador puede mover y organizar libremente un elemento sobre el formato de papel.
 - **Después de pegar** con el pegastic, el elemento queda **fijado** y **no puede volver a moverse**.
 - Al recortar una fotografía, **el fragmento sobrante no desaparece**: queda disponible en el **archivo de piezas** para reutilizarse.
@@ -336,7 +333,7 @@ Cuando se detiene el tiempo, empieza la presentación:
 - **No** permitas que los jugadores vean el trabajo de los demás durante la creación.
 - **No** elimines los fragmentos sobrantes de las fotografías recortadas.
 - **No** incluyas en el collage final los elementos que no hayan sido pegados.
-- Respeta el límite de **3 fotografías** por jugador y **2 cartulinas** por jugador.
+- Respeta el límite de **3 fotografías** por jugador. Las cartulinas no tienen límite.
 - Respeta el límite de **4 jugadores**.
 - Respeta la duración de **3 minutos** y los **2 puntos adicionales** para quien desactive primero la bomba.
 - Consulta la carpeta **`Material de Apoyo`** antes de tomar decisiones sobre la apariencia visual de los objetos.
